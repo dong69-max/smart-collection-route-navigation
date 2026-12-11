@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import L from "leaflet";
 import type { Base } from "./BaseDialog";
 import { useLang } from "@/lib/collection/i18n";
+import { zoneDisplayName } from "@/lib/collection/zones";
 import { displaySeq, groupSameSpot, type Coords, type Customer } from "@/lib/collection/types";
 
 const ZONE_COLORS = ["#0284c7", "#7c3aed", "#059669", "#d97706", "#dc2626", "#db2777", "#0891b2"];
@@ -83,7 +84,7 @@ export function RouteMap({
           fillOpacity: 0.05,
           dashArray: "4 6",
         })
-          .bindTooltip(`📍 ${zo.name}`)
+          .bindTooltip(`📍 ${zoneDisplayName(zo.name, lang)}`)
           .addTo(layer);
       }
     });

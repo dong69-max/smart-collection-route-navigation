@@ -25,6 +25,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { errorText, geocodeAddresses, insertCustomer } from "@/lib/collection/api";
 import { useCollection } from "@/lib/collection/store";
 import { useLang } from "@/lib/collection/i18n";
+import { zoneDisplayName } from "@/lib/collection/zones";
 import { assignZone, isDuplicateCustomer, todayKey, type Zone } from "@/lib/collection/types";
 
 // ---- OCR 识别 ----
@@ -343,7 +344,7 @@ export function LetterScanDialog({
       await refresh();
       toast.success(
         (ms ? "Ditambah" : "已添加") +
-          (zone ? (ms ? `, automatik dalam zon ${zone.name}` : `，自动归入${zone.name}`) : "") +
+          (zone ? (ms ? `, automatik dalam zon ${zoneDisplayName(zone.name, lang)}` : `，自动归入${zone.name}`) : "") +
           (hit?.ok ? "" : ms ? " (alamat tidak dilokasi, koordinat boleh dibetulkan kemudian dalam Sunting)" : "（地址未能定位，稍后可在客户里修正坐标）"),
       );
       reset();

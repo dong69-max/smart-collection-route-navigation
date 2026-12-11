@@ -32,6 +32,7 @@ import {
 import { errorText, geocodeAddresses, insertCustomer, updateCustomer } from "@/lib/collection/api";
 import { useCollection } from "@/lib/collection/store";
 import { useLang } from "@/lib/collection/i18n";
+import { zoneDisplayName } from "@/lib/collection/zones";
 import { assignZone, isDuplicateCustomer, todayKey, type Customer } from "@/lib/collection/types";
 import { MapPicker } from "./MapPicker";
 
@@ -191,7 +192,7 @@ export function CustomerFormDialog({
         await refresh();
         toast.success(
           (ms ? "Perubahan disimpan" : "已保存修改") +
-            (zone ? (ms ? `, automatik dalam zon ${zone.name}` : `，自动归入${zone.name}`) : "") +
+            (zone ? (ms ? `, automatik dalam zon ${zoneDisplayName(zone.name, lang)}` : `，自动归入${zone.name}`) : "") +
             (geoStatus === "manual" ? (ms ? " (ikut koordinat pilihan anda)" : "（位置按你点选的坐标）") : ""),
         );
         onOpenChange(false);
@@ -210,7 +211,7 @@ export function CustomerFormDialog({
             : ms
               ? "Pelanggan ditambah"
               : "客户已添加") +
-            (zone ? (ms ? `, automatik dalam zon ${zone.name}` : `，自动归入${zone.name}`) : ""),
+            (zone ? (ms ? `, automatik dalam zon ${zoneDisplayName(zone.name, lang)}` : `，自动归入${zone.name}`) : ""),
         );
         onOpenChange(false);
       }

@@ -11,6 +11,7 @@ import { deleteCustomer, errorText } from "@/lib/collection/api";
 import { useCollection } from "@/lib/collection/store";
 import { km, mins, displaySeq, zonePolygon, type Customer, type RouteMode } from "@/lib/collection/types";
 import { useLang } from "@/lib/collection/i18n";
+import { zoneDisplayName } from "@/lib/collection/zones";
 
 const MODES: Array<{ id: RouteMode; key: "modeFastest" | "modeShortest" | "modePriority" }> = [
   { id: "fastest", key: "modeFastest" },
@@ -60,7 +61,7 @@ export default function RoutePage() {
           zoneFilter === "none" ? c.zone_id == null : c.zone_id === zoneFilter,
         );
   const zoneName =
-    zoneFilter === "all" ? null : zoneFilter === "custom" ? t("customRoute") : zoneFilter === "none" ? t("unzoned") : zones.find((z) => z._row_id === zoneFilter)?.name;
+    zoneFilter === "all" ? null : zoneFilter === "custom" ? t("customRoute") : zoneFilter === "none" ? t("unzoned") : zoneDisplayName(zones.find((z) => z._row_id === zoneFilter)?.name, lang);
   const hasUnzoned = customers.some((c) => c.zone_id == null);
   // 每个区还有多少待收客户（含各区剩余量，隐藏的不算）
   const zoneOpenCount = (zoneId: number | "none") => {
@@ -149,7 +150,7 @@ export default function RoutePage() {
                     : "border-white/25 bg-white/10 text-slate-200 hover:bg-white/15"
                 }`}
               >
-                {z.name}-{zoneOpenCount(z._row_id)}
+                {zoneDisplayName(z.name, lang)}-{zoneOpenCount(z._row_id)}
               </button>
             ))}
             {hasUnzoned && (
@@ -246,7 +247,7 @@ export default function RoutePage() {
                 customer={c}
                 index={displaySeq(c, i + 1) ?? undefined}
                 legText={leg ? `${t("nextLeg")} ${km(leg.distance_m)} · ${t("approx")} ${mins(leg.duration_s, lang === "ms")}` : undefined}
-                zoneName={c.zone_id != null ? zones.find((z) => z._row_id === c.zone_id)?.name ?? null : null}
+                zoneName={c.zone_id != null ? zoneDisplayName(zones.find((z) => z._row_id === c.zone_id)?.name, lang) || null : null}
                 onComplete={setComplete}
                 onEdit={(x) => setEditCustomer(x)}
                 onHide={(x) => void hideCustomer(x._row_id)}

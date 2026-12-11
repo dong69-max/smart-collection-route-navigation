@@ -32,6 +32,7 @@ import {
 } from "@/lib/collection/api";
 import { useCollection } from "@/lib/collection/store";
 import { useLang } from "@/lib/collection/i18n";
+import { zoneDisplayName } from "@/lib/collection/zones";
 import { ZONE_MAX_KM, zoneKeywords, zonePolygon, type Zone } from "@/lib/collection/types";
 import { ZonePolygonEditor } from "./ZonePolygonEditor";
 
@@ -180,7 +181,7 @@ export function ZoneDialog({
                           </span>
                           <div className="min-w-0">
                             <p className="text-sm font-semibold">
-                              {z.name} · {countOf(z._row_id)} {ms ? "pelanggan" : "位客户"}
+                              {zoneDisplayName(z.name, lang)} · {countOf(z._row_id)} {ms ? "pelanggan" : "位客户"}
                             </p>
                             <p className="truncate text-xs text-slate-500">
                               {ms ? "Sempadan" : "边界"}：{poly.length >= 3 ? `${poly.length} ${ms ? "segi" : "边形"}` : ms ? "Belum dilukis (guna nama kawasan / pusat terdekat)" : "未画（用地名/最近中心）"}

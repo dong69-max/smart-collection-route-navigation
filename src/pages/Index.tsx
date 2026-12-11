@@ -21,6 +21,7 @@ import { NavigationChooserDialog } from "@/components/collection/navigation";
 import { BaseDialog } from "@/components/collection/BaseDialog";
 import { ZoneDialog } from "@/components/collection/ZoneDialog";
 import { LetterScanDialog } from "@/components/collection/LetterScanDialog";
+import { zoneDisplayName } from "@/lib/collection/zones";
 import { useLang } from "@/lib/collection/i18n";
 import { useCollection } from "@/lib/collection/store";
 import { toast } from "sonner";
@@ -123,13 +124,13 @@ export default function Index() {
         )}
         {todayZone && (
           <div className="mt-3 flex items-center justify-between rounded-2xl bg-white/15 px-3 py-2">
-            <p className="text-sm font-bold">🎯 {t("todayTarget")}：{todayZone.name}</p>
+            <p className="text-sm font-bold">🎯 {t("todayTarget")}：{zoneDisplayName(todayZone.name, lang)}</p>
             <p className="text-xs text-sky-100">{t("remaining")} {openCount} {t("unitHouseholds")}</p>
           </div>
         )}
 
         <div className="mt-4 grid grid-cols-3 gap-2">
-          <Stat label={todayZone ? `${t("todayTaskZone")}·${todayZone.name}` : t("todayTaskZone")} value={`${total}`} />
+          <Stat label={todayZone ? `${t("todayTaskZone")}·${zoneDisplayName(todayZone.name, lang)}` : t("todayTaskZone")} value={`${total}`} />
           <Stat label={t("doneLabel")} value={`${doneCount}`} tone="text-emerald-200" />
           <Stat label={t("remainLabel")} value={`${openCount}`} tone="text-amber-200" />
         </div>
@@ -256,7 +257,7 @@ export default function Index() {
                   className="flex w-full items-center justify-between py-2.5 text-left"
                   onClick={() => { setZoneFilter(s.zoneId); navigate("/tasks"); }}
                 >
-                  <span className="font-semibold text-slate-900">{s.name}</span>
+                  <span className="font-semibold text-slate-900">{zoneDisplayName(s.name, lang)}</span>
                   <span className="text-sm text-slate-600">{s.remaining} {t("unitHouseholds")} · <b className="text-rose-600">{money(s.owed)}</b></span>
                 </button>
               </li>

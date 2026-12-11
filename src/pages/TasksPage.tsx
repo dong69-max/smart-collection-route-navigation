@@ -29,6 +29,7 @@ import { useCollection } from "@/lib/collection/store";
 import { deleteCustomer, errorText } from "@/lib/collection/api";
 import { isOpen, money, type Customer, type TaskStatus } from "@/lib/collection/types";
 import { useLang } from "@/lib/collection/i18n";
+import { zoneDisplayName } from "@/lib/collection/zones";
 import type { StringKey } from "@/lib/collection/i18n";
 
 const FILTERS: Array<{ id: string; label: StringKey }> = [
@@ -263,7 +264,7 @@ export default function TasksPage() {
                     : "border-slate-200 bg-white text-slate-500 hover:border-indigo-300 hover:text-indigo-600"
                 }`}
               >
-                {z.name}-{zoneCount(z._row_id)}
+                {zoneDisplayName(z.name, lang)}-{zoneCount(z._row_id)}
               </button>
             ))}
             {hasUnzoned && (
@@ -320,7 +321,7 @@ export default function TasksPage() {
             <CustomerCard
               key={c._row_id}
               customer={c}
-              zoneName={c.zone_id != null ? zones.find((z) => z._row_id === c.zone_id)?.name ?? null : null}
+              zoneName={c.zone_id != null ? zoneDisplayName(zones.find((z) => z._row_id === c.zone_id)?.name, lang) || null : null}
               onComplete={setComplete}
               onEdit={(x) => setEditCustomer(x)}
               onHide={(x) => void hideCustomer(x._row_id)}
