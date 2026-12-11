@@ -173,7 +173,7 @@ export function CustomerCard({
           <Button
             variant="ghost"
             size="sm"
-            className="h-9 min-w-0 flex-1 truncate px-1 text-xs text-slate-500"
+            className="h-9 min-w-0 flex-1 whitespace-nowrap px-1 text-xs text-slate-500"
             onClick={() => onEdit(customer)}
           >
             <Pencil className="mr-1 h-3.5 w-3.5" />
@@ -184,7 +184,7 @@ export function CustomerCard({
           <Button
             variant="ghost"
             size="sm"
-            className="h-9 min-w-0 flex-1 truncate px-1 text-xs text-slate-500"
+            className="h-9 min-w-0 flex-1 whitespace-nowrap px-1 text-xs text-slate-500"
             onClick={() => onHide(customer)}
           >
             <EyeOff className="mr-1 h-3.5 w-3.5" />
@@ -195,7 +195,7 @@ export function CustomerCard({
           <Button
             variant="ghost"
             size="sm"
-            className="h-9 min-w-0 flex-1 truncate px-1 text-xs text-slate-500"
+            className="h-9 min-w-0 flex-1 whitespace-nowrap px-1 text-xs text-slate-500"
             onClick={() => window.open(`tel:${customer.phone}`)}
           >
             {t("call")}
@@ -205,7 +205,7 @@ export function CustomerCard({
           <Button
             variant="ghost"
             size="sm"
-            className="h-9 min-w-0 flex-1 truncate px-1 text-xs text-rose-400 hover:text-rose-600"
+            className="h-9 min-w-0 flex-1 whitespace-nowrap px-1 text-xs text-rose-400 hover:text-rose-600"
             onClick={() => setDelOpen(true)}
           >
             <Trash2 className="mr-1 h-3.5 w-3.5" />

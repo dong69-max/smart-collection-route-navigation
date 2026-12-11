@@ -90,9 +90,9 @@ const STRINGS = {
   completeTask: { zh: "完成任务", ms: "Selesai tugasan" },
   callPhone: { zh: "拨打电话", ms: "Telefon" },
   call: { zh: "打电话", ms: "Telefon" },
-  editFix: { zh: "编辑 / 修正位置", ms: "Ubah / betulkan lokasi" },
-  hideCustomer: { zh: "隐藏此客户", ms: "Sembunyi pelanggan" },
-  deleteCustomer: { zh: "删除客户", ms: "Padam pelanggan" },
+  editFix: { zh: "编辑 / 修正位置", ms: "Sunting" },
+  hideCustomer: { zh: "隐藏此客户", ms: "Sembunyi" },
+  deleteCustomer: { zh: "删除客户", ms: "Padam" },
   deleteCustomerTitle: { zh: "删除这位客户？", ms: "Padam pelanggan ini?" },
   deleteCustomerDesc: {
     zh: "将永久删除该客户及其任务信息，无法恢复。",
