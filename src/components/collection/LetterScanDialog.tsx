@@ -24,6 +24,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { errorText, geocodeAddresses, insertCustomer } from "@/lib/collection/api";
 import { useCollection } from "@/lib/collection/store";
+import { useLang } from "@/lib/collection/i18n";
 import { assignZone, isDuplicateCustomer, todayKey, type Zone } from "@/lib/collection/types";
 
 // ---- OCR 识别 ----
@@ -244,6 +245,8 @@ export function LetterScanDialog({
   onOpenChange: (v: boolean) => void;
 }) {
   const { refresh, zones, customers } = useCollection();
+  const { lang } = useLang();
+  const ms = lang === "ms";
   const fileRef = useRef<HTMLInputElement>(null);
   const [scanning, setScanning] = useState(false);
   const [stage, setStage] = useState("");
@@ -268,12 +271,12 @@ export function LetterScanDialog({
 
   const handleFile = async (file: File) => {
     setScanning(true);
-    setStage("正在加载文字识别组件…");
+    setStage(ms ? "Memuat komponen pengecaman teks…" : "正在加载文字识别组件…");
     try {
       const T = await loadTesseract();
-      setStage("正在优化照片（放大、增强对比度）…");
+      setStage(ms ? "Memproses foto (besarkan, tingkatkan kontras)…" : "正在优化照片（放大、增强对比度）…");
       const image = await preprocessImage(file);
-      setStage("正在识别信件文字（约几秒到十几秒）…");
+      setStage(ms ? "Mengecam teks surat (beberapa saat hingga 10+ saat)…" : "正在识别信件文字（约几秒到十几秒）…");
       const { text, parsed, mode } = await ocrWithRetry(T, image);
       setRawText(text);
       if (parsed) {
@@ -281,18 +284,20 @@ export function LetterScanDialog({
         setAddress(parsed.address);
         setIsCompany(parsed.isCompany);
         toast.success(
-          (parsed.isCompany ? "识别为公司信" : "识别为住家信") +
-            (mode ? `（${mode}模式）` : "") +
-            "，请核对后保存",
+          (parsed.isCompany ? (ms ? "Dicecam surat syarikat" : "识别为公司信") : ms ? "Dicecam surat rumah" : "识别为住家信") +
+            (mode ? `（${mode}${ms ? " mod" : "模式"}）` : "") +
+            (ms ? ", sila semak sebelum simpan" : "，请核对后保存"),
         );
       } else if (text.trim().length > 0) {
         // 有文字但拆不出名字/地址：把文字放进地址栏让用户手动分
         setAddress(text.split(/\r?\n/).filter(Boolean).join(", "));
         setShowRaw(true);
-        toast.info("识别到了文字但没能自动拆分，请手动修正名字和地址。");
+        toast.info(ms ? "Teks dicecam tapi tak dapat dipecah automatik, sila betulkan nama & alamat secara manual." : "识别到了文字但没能自动拆分，请手动修正名字和地址。");
       } else {
         toast.error(
-          "没识别到内容。请让信件占满画面、放正、光线充足（避免反光），离近一点再拍一张。",
+          ms
+            ? "Tiada kandungan dicecam. Pastikan surat penuh skrin, lurus, cahaya cukup (elak pantulan), dekatkan dan ambil semula."
+            : "没识别到内容。请让信件占满画面、放正、光线充足（避免反光），离近一点再拍一张。",
         );
       }
     } catch (e) {
@@ -305,7 +310,7 @@ export function LetterScanDialog({
 
   const save = async (force = false) => {
     if (!name.trim() || !address.trim()) {
-      toast.error("请先识别或填写客户名字与地址。");
+      toast.error(ms ? "Sila cecam atau isi nama & alamat pelanggan dahulu." : "请先识别或填写客户名字与地址。");
       return;
     }
     if (!force && isDuplicateCustomer(name, address, customers)) {
@@ -331,13 +336,15 @@ export function LetterScanDialog({
         lng,
         geo_status: hit?.ok ? (hit.precise ? "ok" : "approximate") : "failed",
         status: "pending",
-        notes: isCompany ? "公司信件录入" : "信件录入",
+        notes: isCompany ? (ms ? "Rekod surat syarikat" : "公司信件录入") : ms ? "Rekod surat" : "信件录入",
         task_date: todayKey(),
         zone_id: zone?._row_id ?? null,
       });
       await refresh();
       toast.success(
-        `已添加${zone ? `，自动归入${zone.name}` : ""}${hit?.ok ? "" : "（地址未能定位，稍后可在客户里修正坐标）"}`,
+        (ms ? "Ditambah" : "已添加") +
+          (zone ? (ms ? `, automatik dalam zon ${zone.name}` : `，自动归入${zone.name}`) : "") +
+          (hit?.ok ? "" : ms ? " (alamat tidak dilokasi, koordinat boleh dibetulkan kemudian dalam Sunting)" : "（地址未能定位，稍后可在客户里修正坐标）"),
       );
       reset();
       onOpenChange(false);
@@ -352,9 +359,11 @@ export function LetterScanDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>拍照添加客户</DialogTitle>
+          <DialogTitle>{ms ? "Foto surat untuk tambah pelanggan" : "拍照添加客户"}</DialogTitle>
           <DialogDescription>
-            拍摄信件（住家信或公司信），自动识别名字与地址。识别后可核对修改再保存。
+            {ms
+              ? "Foto surat (rumah atau syarikat), nama & alamat dicecam automatik. Boleh semak & ubah sebelum simpan."
+              : "拍摄信件（住家信或公司信），自动识别名字与地址。识别后可核对修改再保存。"}
           </DialogDescription>
         </DialogHeader>
 
@@ -376,7 +385,7 @@ export function LetterScanDialog({
             onClick={() => fileRef.current?.click()}
           >
             {scanning ? <RefreshCw className="mr-2 h-5 w-5 animate-spin" /> : <Camera className="mr-2 h-5 w-5" />}
-            {scanning ? "识别中…" : rawText ? "重新拍摄" : "拍摄信件"}
+            {scanning ? (ms ? "Mengecam…" : "识别中…") : rawText ? (ms ? "Foto semula" : "重新拍摄") : ms ? "Foto surat" : "拍摄信件"}
           </Button>
           {stage && <p className="text-center text-sm text-slate-500">{stage}</p>}
 
@@ -384,31 +393,31 @@ export function LetterScanDialog({
             <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
               <p className="flex items-center gap-1 text-xs font-semibold text-slate-500">
                 <ScanLine className="h-3.5 w-3.5" />
-                {isCompany ? "识别为公司信，请核对" : "请核对名字与地址"}
+                {isCompany ? (ms ? "Dicecam surat syarikat, sila semak" : "识别为公司信，请核对") : ms ? "Sila semak nama & alamat" : "请核对名字与地址"}
               </p>
               <div>
-                <Label htmlFor="lname">{isCompany ? "公司名字" : "客户姓名"}</Label>
+                <Label htmlFor="lname">{isCompany ? (ms ? "Nama syarikat" : "公司名字") : ms ? "Nama pelanggan" : "客户姓名"}</Label>
                 <Input
                   id="lname"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="识别不到时请手动输入"
+                  placeholder={ms ? "Isi manual jika tak dicecam" : "识别不到时请手动输入"}
                   className="h-12 bg-white"
                 />
               </div>
               <div>
-                <Label htmlFor="laddr">地址</Label>
+                <Label htmlFor="laddr">{ms ? "Alamat" : "地址"}</Label>
                 <Textarea
                   id="laddr"
                   rows={3}
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  placeholder="识别不到时请手动输入"
+                  placeholder={ms ? "Isi manual jika tak dicecam" : "识别不到时请手动输入"}
                   className="bg-white"
                 />
               </div>
               <div>
-                <Label htmlFor="lamt">欠款金额 (RM)</Label>
+                <Label htmlFor="lamt">{ms ? "Jumlah hutang (RM)" : "欠款金额 (RM)"}</Label>
                 <Input
                   id="lamt"
                   inputMode="decimal"
@@ -424,22 +433,24 @@ export function LetterScanDialog({
                     className="text-xs font-medium text-sky-700 underline underline-offset-2"
                     onClick={() => setShowRaw((v) => !v)}
                   >
-                    {showRaw ? "收起识别原文" : "查看识别原文（可对照手动修正）"}
+                    {showRaw ? (ms ? "Tutup teks asal" : "收起识别原文") : ms ? "Lihat teks asal (untuk rujukan semak manual)" : "查看识别原文（可对照手动修正）"}
                   </button>
                   {showRaw && (
                     <pre className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap rounded border border-slate-200 bg-white p-2 text-xs text-slate-600">
-                      {rawText || "（无文字）"}
+                      {rawText || (ms ? "(tiada teks)" : "（无文字）")}
                     </pre>
                   )}
                 </div>
               )}
               {isCompany && (
                 <p className="text-xs text-slate-400">
-                  公司信的 Remark 客户名请保存后在客户资料里补充到备注。
+                  {ms
+                    ? "Nama pelanggan Remark surat syarikat: sila tambah dalam Nota selepas simpan."
+                    : "公司信的 Remark 客户名请保存后在客户资料里补充到备注。"}
                 </p>
               )}
               <Button onClick={() => void save()} disabled={saving} className="h-12 w-full">
-                {saving ? "定位保存中…" : "确认添加客户"}
+                {saving ? (ms ? "Melokasi & menyimpan…" : "定位保存中…") : ms ? "Sahkan tambah pelanggan" : "确认添加客户"}
               </Button>
             </div>
           )}
@@ -448,14 +459,16 @@ export function LetterScanDialog({
         <AlertDialog open={dupConfirm} onOpenChange={setDupConfirm}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>这位客户已存在？</AlertDialogTitle>
+              <AlertDialogTitle>{ms ? "Pelanggan ini sudah wujud?" : "这位客户已存在？"}</AlertDialogTitle>
               <AlertDialogDescription>
-                「{name.trim()}」在「{address.trim()}」已有一条记录。确认重复请取消；同名不同地址（两间家）不会触发此提醒。
+                {ms
+                  ? `"${name.trim()}" sudah ada rekod di "${address.trim()}". Jika memang pendua, sila batalkan; nama sama alamat lain tidak dicetuskan.`
+                  : `「${name.trim()}」在「${address.trim()}」已有一条记录。确认重复请取消；同名不同地址（两间家）不会触发此提醒。`}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>取消</AlertDialogCancel>
-              <AlertDialogAction onClick={() => void save(true)}>仍要保存</AlertDialogAction>
+              <AlertDialogCancel>{ms ? "Batal" : "取消"}</AlertDialogCancel>
+              <AlertDialogAction onClick={() => void save(true)}>{ms ? "Tetap simpan" : "仍要保存"}</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>

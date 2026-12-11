@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import { Button } from "@/components/ui/button";
 import { MapPin } from "lucide-react";
+import { useLang } from "@/lib/collection/i18n";
 
 const ICON = L.icon({
   iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
@@ -30,6 +31,8 @@ export function MapPicker({
   const mapRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.Marker | null>(null);
   const [picked, setPicked] = useState<{ lat: number; lng: number } | null>(marker ?? null);
+  const { lang } = useLang();
+  const ms = lang === "ms";
 
   useEffect(() => {
     if (!divRef.current || mapRef.current) return;
@@ -76,7 +79,7 @@ export function MapPicker({
       <div ref={divRef} className="h-64 w-full overflow-hidden rounded-lg border border-slate-200" />
       <p className="flex items-center gap-1 text-xs text-slate-500">
         <MapPin className="h-3.5 w-3.5" />
-        在地图上点一下（或拖动图钉）选准确位置
+        {ms ? "Klik peta (atau tarik pin) untuk pilih lokasi tepat" : "在地图上点一下（或拖动图钉）选准确位置"}
         {picked && (
           <span className="ml-auto font-mono text-slate-400">
             {picked.lat.toFixed(5)}, {picked.lng.toFixed(5)}
@@ -88,7 +91,7 @@ export function MapPicker({
         disabled={!picked}
         onClick={() => picked && onPick(picked.lat, picked.lng)}
       >
-        使用此位置
+        {ms ? "Guna lokasi ini" : "使用此位置"}
       </Button>
     </div>
   );

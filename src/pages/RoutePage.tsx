@@ -45,7 +45,7 @@ export default function RoutePage() {
   const [complete, setComplete] = useState<Customer | null>(null);
   const [editCustomer, setEditCustomer] = useState<Customer | null>(null);
   const [picking, setPicking] = useState(false);
-  const { t } = useLang();
+  const { t, lang } = useLang();
 
   const customCount = orderedOpen.filter((c) => customIds.includes(c._row_id)).length;
   const legById = new Map((plan?.legs ?? []).map((l) => [l.id, l]));
@@ -97,7 +97,7 @@ export default function RoutePage() {
         <h1 className="text-2xl font-extrabold tracking-tight">{t("todayRoute")}</h1>
         <p className="mt-2 text-sm text-slate-300">
           {plan
-            ? `${t("totalDistance")} ${km(plan.total_distance_m)} · ${t("estDriving")} ${mins(plan.total_duration_s)}${zoneName ? ` · ${t("zoneFocus")}：${zoneName}` : ""}${plan.manual ? ` · ${t("routeAdjusted")}` : ""}`
+            ? `${t("totalDistance")} ${km(plan.total_distance_m)} · ${t("estDriving")} ${mins(plan.total_duration_s, lang === "ms")}${zoneName ? ` · ${t("zoneFocus")}：${zoneName}` : ""}${plan.manual ? ` · ${t("routeAdjusted")}` : ""}`
             : zoneName
               ? `${t("zoneFocus")}：${zoneName} · ${t("notPlannedYet")}`
               : t("notPlannedYet")}
@@ -245,7 +245,7 @@ export default function RoutePage() {
               <CustomerCard
                 customer={c}
                 index={displaySeq(c, i + 1) ?? undefined}
-                legText={leg ? `${t("nextLeg")} ${km(leg.distance_m)} · ${t("approx")} ${mins(leg.duration_s)}` : undefined}
+                legText={leg ? `${t("nextLeg")} ${km(leg.distance_m)} · ${t("approx")} ${mins(leg.duration_s, lang === "ms")}` : undefined}
                 zoneName={c.zone_id != null ? zones.find((z) => z._row_id === c.zone_id)?.name ?? null : null}
                 onComplete={setComplete}
                 onEdit={(x) => setEditCustomer(x)}
@@ -287,7 +287,7 @@ export default function RoutePage() {
                 <h3 className="text-base font-bold text-slate-900">{t("returnToCamp")}</h3>
                 <p className="mt-0.5 text-sm text-slate-500">{base.address}</p>
                 <p className="mt-1 text-sm text-slate-600">
-                  {km(plan.return_leg.distance_m)} · {t("approx")} {mins(plan.return_leg.duration_s)}
+                  {km(plan.return_leg.distance_m)} · {t("approx")} {mins(plan.return_leg.duration_s, lang === "ms")}
                 </p>
                 <Button
                   variant="outline"

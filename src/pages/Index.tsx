@@ -21,10 +21,10 @@ import { NavigationChooserDialog } from "@/components/collection/navigation";
 import { BaseDialog } from "@/components/collection/BaseDialog";
 import { ZoneDialog } from "@/components/collection/ZoneDialog";
 import { LetterScanDialog } from "@/components/collection/LetterScanDialog";
+import { useLang } from "@/lib/collection/i18n";
 import { useCollection } from "@/lib/collection/store";
 import { toast } from "sonner";
 import { isOpen, km, mins, money, zoneOverview, type Customer } from "@/lib/collection/types";
-import { useLang } from "@/lib/collection/i18n";
 
 function Stat({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
@@ -57,7 +57,7 @@ export default function Index() {
     endDay,
   } = useCollection();
   const navigate = useNavigate();
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [addOpen, setAddOpen] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -85,7 +85,7 @@ export default function Index() {
   const outstanding = scoped.filter(isOpen).reduce((a, c) => a + c.amount, 0);
   const progress = total === 0 ? 0 : Math.round((doneCount / total) * 100);
   const returnText = base && plan?.return_leg
-    ? `${t("returnToCamp")}：${km(plan.return_leg.distance_m)} · ${t("approx")} ${mins(plan.return_leg.duration_s)}`
+    ? `${t("returnToCamp")}：${km(plan.return_leg.distance_m)} · ${t("approx")} ${mins(plan.return_leg.duration_s, lang === "ms")}`
     : null;
   const buildReport = () => {
     const d = new Date();
@@ -95,7 +95,7 @@ export default function Index() {
       `✅ ${t("doneCount")}：${doneCount} / ${total} ${t("unitHouseholds")}`,
       `💰 ${t("collectedTotal")}：${money(collected)}`,
       `⏳ ${t("uncollected")}：${openCount} ${t("unitHouseholds")}，${t("debt")} ${money(outstanding)}`,
-      plan ? `🚗 ${t("estRoute")}：${km(plan.total_distance_m)} · ${mins(plan.total_duration_s)}` : "",
+      plan ? `🚗 ${t("estRoute")}：${km(plan.total_distance_m)} · ${mins(plan.total_duration_s, lang === "ms")}` : "",
     ]
       .filter(Boolean)
       .join("\n");
@@ -111,7 +111,7 @@ export default function Index() {
         <p className="text-xs uppercase tracking-widest text-sky-100">{t("appName")}</p>
         <p className="mt-2 flex items-center gap-2 text-sm">
           <MapPin className="h-4 w-4" />
-          <span className="truncate">{positionLabel === "尚未获取位置" ? t("notLocatedYet") : positionLabel}</span>
+          <span className="truncate">{positionLabel === "尚未获取位置" || positionLabel === "Lokasi belum diperoleh" ? t("notLocatedYet") : positionLabel}</span>
         </p>
         {base && (
           <button
@@ -135,7 +135,7 @@ export default function Index() {
         </div>
         <div className="mt-2 grid grid-cols-2 gap-2">
           <Stat label={t("estDistance")} value={plan ? km(plan.total_distance_m) : "—"} />
-          <Stat label={t("estTime")} value={plan ? mins(plan.total_duration_s) : "—"} />
+          <Stat label={t("estTime")} value={plan ? mins(plan.total_duration_s, lang === "ms") : "—"} />
         </div>
 
         <div className="mt-4">

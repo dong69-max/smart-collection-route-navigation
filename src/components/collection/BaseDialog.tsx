@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { RouteMap } from "./RouteMap";
 import { errorText, geocodeAddresses, getSetting, saveSetting } from "@/lib/collection/api";
+import { useLang } from "@/lib/collection/i18n";
 import type { Coords } from "@/lib/collection/types";
 
 export interface Base {
@@ -45,6 +46,8 @@ export function BaseDialog({
   onSaved?: (b: Base) => void;
 }) {
   const [address, setAddress] = useState("");
+  const { lang } = useLang();
+  const ms = lang === "ms";
   const [base, setBase] = useState<Base | null>(null);
   const [manual, setManual] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -70,7 +73,7 @@ export function BaseDialog({
       const res = await geocodeAddresses([address.trim()]);
       const hit = res.results[0];
       if (!hit?.ok) {
-        setError(hit?.error ?? "无法准确识别地址，请检查地址。");
+        setError(hit?.error ?? (ms ? "Alamat tidak dapat dikenal pasti, sila semak." : "无法准确识别地址，请检查地址。"));
         return;
       }
       setBase({ address: address.trim(), lat: hit.lat as number, lng: hit.lng as number });
@@ -83,13 +86,13 @@ export function BaseDialog({
 
   const save = async () => {
     if (!base) {
-      setError("请先定位大本营地址。");
+      setError(ms ? "Sila lokasikan alamat pangkalan dahulu." : "请先定位大本营地址。");
       return;
     }
     setBusy(true);
     try {
       await saveSetting(BASE_KEY, JSON.stringify(base));
-      toast.success("大本营已保存");
+      toast.success(ms ? "Pangkalan disimpan" : "大本营已保存");
       onSaved?.(base);
       onOpenChange(false);
     } catch (e) {
@@ -103,23 +106,23 @@ export function BaseDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>大本营设置</DialogTitle>
-          <DialogDescription>出发和返回都会经过这里，路线最后一段自动指向大本营。</DialogDescription>
+          <DialogTitle>{ms ? "Tetapan pangkalan" : "大本营设置"}</DialogTitle>
+          <DialogDescription>{ms ? "Pergi dan balik lalui sini; segemen terakhir laluan auto ke pangkalan." : "出发和返回都会经过这里，路线最后一段自动指向大本营。"}</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <div>
-            <Label htmlFor="baseaddr">大本营地址</Label>
+            <Label htmlFor="baseaddr">{ms ? "Alamat pangkalan" : "大本营地址"}</Label>
             <Textarea
               id="baseaddr"
               rows={2}
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              placeholder="例如：Jalan Wong Ah Fook 88, Johor Bahru"
+              placeholder={ms ? "cth.: Jalan Wong Ah Fook 88, Johor Bahru" : "例如：Jalan Wong Ah Fook 88, Johor Bahru"}
             />
           </div>
           <Button className="h-12 w-full" onClick={() => void lookup()} disabled={busy || !address.trim()}>
             <MapPin className="mr-1 h-4 w-4" />
-            {busy ? "定位中…" : "定位地址"}
+            {busy ? (ms ? "Menentukan lokasi…" : "定位中…") : ms ? "Lokasi alamat" : "定位地址"}
           </Button>
 
           {base && (
@@ -138,7 +141,7 @@ export function BaseDialog({
           {error && (
             <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
               <p>{error}</p>
-              <p className="text-xs">可手动填写坐标（Google Maps 长按地点即可复制）。</p>
+              <p className="text-xs">{ms ? "Boleh isi koordinat manual (Google Maps: tekan lama lokasi untuk salin)." : "可手动填写坐标（Google Maps 长按地点即可复制）。"}</p>
               <div className="flex gap-2">
                 <Input
                   placeholder="纬度,经度"
@@ -152,21 +155,21 @@ export function BaseDialog({
                   onClick={() => {
                     const [a, b] = manual.split(",").map((s) => Number(s.trim()));
                     if (Number.isNaN(a) || Number.isNaN(b) || !address.trim()) {
-                      setError("请填写地址与正确的「纬度,经度」。");
+                      setError(ms ? 'Sila isi alamat dan "latitud,longitud" yang betul.' : "请填写地址与正确的「纬度,经度」。");
                       return;
                     }
                     setError(null);
                     setBase({ address: address.trim(), lat: a, lng: b });
                   }}
                 >
-                  使用
+                  {ms ? "Guna" : "使用"}
                 </Button>
               </div>
             </div>
           )}
 
           <Button className="h-14 w-full text-lg" onClick={() => void save()} disabled={busy || !base}>
-            保存大本营
+            {ms ? "Simpan pangkalan" : "保存大本营"}
           </Button>
         </div>
       </DialogContent>

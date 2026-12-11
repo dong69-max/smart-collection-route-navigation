@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { errorText, geocodeAddresses, insertCustomer, updateCustomer } from "@/lib/collection/api";
 import { useCollection } from "@/lib/collection/store";
+import { useLang } from "@/lib/collection/i18n";
 import { assignZone, isDuplicateCustomer, todayKey, type Customer } from "@/lib/collection/types";
 import { MapPicker } from "./MapPicker";
 
@@ -45,6 +46,8 @@ export function CustomerFormDialog({
   editCustomer?: Customer | null;
 }) {
   const { refresh, zones, customers } = useCollection();
+  const { lang } = useLang();
+  const ms = lang === "ms";
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [phone, setPhone] = useState("");
@@ -106,7 +109,7 @@ export function CustomerFormDialog({
 
   const save = async (force = false) => {
     if (!name.trim() || !address.trim()) {
-      toast.error("请填写客户姓名与地址。");
+      toast.error(ms ? "Sila isi nama dan alamat pelanggan." : "请填写客户姓名与地址。");
       return;
     }
     // 重复检测：同名+同地址才提醒；同名不同地址（两间家）直接放行；编辑自己不算重复
@@ -126,7 +129,7 @@ export function CustomerFormDialog({
         lat = Number(manualLat);
         lng = Number(manualLng);
         if (Number.isNaN(lat) || Number.isNaN(lng)) {
-          setGeoError("手动坐标格式不正确。");
+          setGeoError(ms ? "Format koordinat manual tidak sah." : "手动坐标格式不正确。");
           setSaving(false);
           return;
         }
@@ -139,7 +142,7 @@ export function CustomerFormDialog({
         const res = await geocodeAddresses([address.trim()]);
         const hit = res.results[0];
         if (!hit?.ok) {
-          setGeoError(hit?.error ?? "无法准确识别地址，请检查地址。");
+          setGeoError(hit?.error ?? (ms ? "Alamat tidak dapat dikenal pasti, sila semak." : "无法准确识别地址，请检查地址。"));
           setSaving(false);
           return;
         }
@@ -153,12 +156,14 @@ export function CustomerFormDialog({
           setManualLng(String(hit.lng));
           setAutoCoords({ lat: hit.lat as number, lng: hit.lng as number, matched: hit.matched ?? null });
           setGeoError(
-            `地址无法精确定位${hit.matched ? `，已按「${hit.matched}」` : "，已"}自动填入大致坐标。` +
-              "保存后此客户会带「坐标」标记，可现在微调坐标后保存。",
+            ms
+              ? `Alamat tidak dapat dipinpoint${hit.matched ? `, guna "${hit.matched}"` : ""} — koordinat kasar diisi automatik. Selepas simpan, pelanggan ini akan bertanda "koordinat"; boleh laraskan sekarang.`
+              : `地址无法精确定位${hit.matched ? `，已按「${hit.matched}」` : "，已"}自动填入大致坐标。` +
+                "保存后此客户会带「坐标」标记，可现在微调坐标后保存。",
           );
           setMapOpen(true);
           setSaving(false);
-          toast.info("已自动填入大致坐标，请核对或点地图修正后保存");
+          toast.info(ms ? "Koordinat kasar diisi automatik, sila semak atau pilih di peta sebelum simpan" : "已自动填入大致坐标，请核对或点地图修正后保存");
           return;
         }
       }
@@ -185,9 +190,9 @@ export function CustomerFormDialog({
         await updateCustomer(editCustomer._row_id, data);
         await refresh();
         toast.success(
-          "已保存修改" +
-            (zone ? `，自动归入${zone.name}` : "") +
-            (geoStatus === "manual" ? "（位置按你点选的坐标）" : ""),
+          (ms ? "Perubahan disimpan" : "已保存修改") +
+            (zone ? (ms ? `, automatik dalam zon ${zone.name}` : `，自动归入${zone.name}`) : "") +
+            (geoStatus === "manual" ? (ms ? " (ikut koordinat pilihan anda)" : "（位置按你点选的坐标）") : ""),
         );
         onOpenChange(false);
       } else {
@@ -198,8 +203,14 @@ export function CustomerFormDialog({
         });
         await refresh();
         toast.success(
-          (geoStatus === "approximate" ? "已添加（坐标为大标位置，卡片带「坐标」标记）" : "客户已添加") +
-            (zone ? `，自动归入${zone.name}` : ""),
+          (geoStatus === "approximate"
+            ? ms
+              ? 'Ditambah (koordinat kasar, kad ada tanda "koordinat")'
+              : "已添加（坐标为大标位置，卡片带「坐标」标记）"
+            : ms
+              ? "Pelanggan ditambah"
+              : "客户已添加") +
+            (zone ? (ms ? `, automatik dalam zon ${zone.name}` : `，自动归入${zone.name}`) : ""),
         );
         onOpenChange(false);
       }
@@ -220,65 +231,69 @@ export function CustomerFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{isEdit ? "编辑客户" : "添加客户"}</DialogTitle>
+          <DialogTitle>{isEdit ? (ms ? "Sunting pelanggan" : "编辑客户") : ms ? "Tambah pelanggan" : "添加客户"}</DialogTitle>
           <DialogDescription>
             {isEdit
-              ? "可修改资料，或在地图上点选修正位置——宿舍楼、新开发区等地图查不到的地址用这招最准。"
-              : "地址会通过真实地图服务转换为 GPS 坐标。"}
+              ? ms
+                ? "Boleh ubah maklumat, atau pilih lokasi di peta untuk betulkan — paling tepat untuk alamat yang tidak jumpa di peta (asrama, kawasan baru)."
+                : "可修改资料，或在地图上点选修正位置——宿舍楼、新开发区等地图查不到的地址用这招最准。"
+              : ms
+                ? "Alamat akan ditukar ke koordinat GPS melalui perkhidmatan peta sebenar."
+                : "地址会通过真实地图服务转换为 GPS 坐标。"}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3">
           <div>
-            <Label htmlFor="cname">客户姓名 *</Label>
+            <Label htmlFor="cname">{ms ? "Nama pelanggan" : "客户姓名"} *</Label>
             <Input id="cname" value={name} onChange={(e) => setName(e.target.value)} className="h-12" />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label htmlFor="ccode">客户编号</Label>
+              <Label htmlFor="ccode">{ms ? "Nombor pelanggan" : "客户编号"}</Label>
               <Input
                 id="ccode"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                placeholder="如 A001"
+                placeholder={ms ? "cth. A001" : "如 A001"}
                 className="h-12"
               />
             </div>
             <div>
-              <Label htmlFor="cphone">电话号码</Label>
+              <Label htmlFor="cphone">{ms ? "Nombor telefon" : "电话号码"}</Label>
               <Input id="cphone" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="h-12" />
             </div>
           </div>
           <div>
-            <Label htmlFor="caddr">地址 *</Label>
+            <Label htmlFor="caddr">{ms ? "Alamat" : "地址"} *</Label>
             <Textarea id="caddr" rows={2} value={address} onChange={(e) => setAddress(e.target.value)} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label htmlFor="camt">欠款金额 (RM)</Label>
+              <Label htmlFor="camt">{ms ? "Jumlah hutang (RM)" : "欠款金额 (RM)"}</Label>
               <Input id="camt" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className="h-12" />
             </div>
             <div>
-              <Label>优先级</Label>
+              <Label>{ms ? "Keutamaan" : "优先级"}</Label>
               <Select value={priority} onValueChange={setPriority}>
                 <SelectTrigger className="h-12">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="1">高</SelectItem>
-                  <SelectItem value="2">中</SelectItem>
-                  <SelectItem value="3">低</SelectItem>
+                  <SelectItem value="1">{ms ? "Tinggi" : "高"}</SelectItem>
+                  <SelectItem value="2">{ms ? "Sederhana" : "中"}</SelectItem>
+                  <SelectItem value="3">{ms ? "Rendah" : "低"}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </div>
           <div>
-            <Label htmlFor="cnotes">备注</Label>
+            <Label htmlFor="cnotes">{ms ? "Nota" : "备注"}</Label>
             <Textarea id="cnotes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </div>
 
           <div>
-            <Label>方便上门时段（选填）</Label>
+            <Label>{ms ? "Masa mudah untuk lawatan (pilihan)" : "方便上门时段（选填）"}</Label>
             <div className="flex items-center gap-2">
               <Input type="time" value={timeFrom} onChange={(e) => setTimeFrom(e.target.value)} className="h-12" />
               <span>–</span>
@@ -295,10 +310,10 @@ export function CustomerFormDialog({
             >
               <span className="flex items-center gap-1.5">
                 <MapPin className="h-4 w-4" />
-                {mapOpen ? "收起地图选点" : "定位不准？点地图修正位置"}
+                {mapOpen ? (ms ? "Tutup pilih di peta" : "收起地图选点") : ms ? "Lokasi tak tepat? Pilih di peta" : "定位不准？点地图修正位置"}
               </span>
               <span className="text-xs font-normal text-slate-400">
-                {pickerMarker ? `${pickerMarker.lat.toFixed(5)}, ${pickerMarker.lng.toFixed(5)}` : "未设置"}
+                {pickerMarker ? `${pickerMarker.lat.toFixed(5)}, ${pickerMarker.lng.toFixed(5)}` : ms ? "Belum ditetapkan" : "未设置"}
               </span>
             </button>
             {mapOpen && (
@@ -310,7 +325,7 @@ export function CustomerFormDialog({
                     setManualLat(String(lat));
                     setManualLng(String(lng));
                     setAutoCoords(null);
-                    toast.success("已选中位置，记得按「保存」生效");
+                    toast.success(ms ? 'Lokasi dipilih, ingat tekan "Simpan"' : "已选中位置，记得按「保存」生效");
                   }}
                 />
               </div>
@@ -323,16 +338,16 @@ export function CustomerFormDialog({
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                 {geoError}
               </p>
-              <p className="text-xs">可在上方地图点选准确位置，或手动填写坐标（Google Maps 长按地点可复制经纬度）。</p>
+              <p className="text-xs">{ms ? "Boleh pilih lokasi tepat di peta atas, atau isi koordinat manual (Google Maps: tekan lama lokasi untuk salin latitud/longitud)." : "可在上方地图点选准确位置，或手动填写坐标（Google Maps 长按地点可复制经纬度）。"}</p>
               <div className="grid grid-cols-2 gap-2">
-                <Input placeholder="纬度 latitude" value={manualLat} onChange={(e) => setManualLat(e.target.value)} />
-                <Input placeholder="经度 longitude" value={manualLng} onChange={(e) => setManualLng(e.target.value)} />
+                <Input placeholder={ms ? "Latitud" : "纬度 latitude"} value={manualLat} onChange={(e) => setManualLat(e.target.value)} />
+                <Input placeholder={ms ? "Longitud" : "经度 longitude"} value={manualLng} onChange={(e) => setManualLng(e.target.value)} />
               </div>
             </div>
           )}
 
           <Button onClick={() => void save()} disabled={saving} className="h-14 w-full text-lg">
-            {saving ? "定位中…" : autoCoords ? "保存（用上方坐标）" : isEdit ? "保存修改" : "保存客户"}
+            {saving ? (ms ? "Menentukan lokasi…" : "定位中…") : autoCoords ? (ms ? "Simpan (guna koordinat atas)" : "保存（用上方坐标）") : isEdit ? (ms ? "Simpan perubahan" : "保存修改") : ms ? "Simpan pelanggan" : "保存客户"}
           </Button>
         </div>
       </DialogContent>
@@ -340,14 +355,16 @@ export function CustomerFormDialog({
       <AlertDialog open={dupConfirm} onOpenChange={setDupConfirm}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>这位客户已存在？</AlertDialogTitle>
+            <AlertDialogTitle>{ms ? "Pelanggan ini sudah wujud?" : "这位客户已存在？"}</AlertDialogTitle>
             <AlertDialogDescription>
-              「{name.trim()}」在「{address.trim()}」已有一条记录。确认重复请取消；如果是同一人在不同地址（两间家）不会触发此提醒，可放心保存。
+              {ms
+                ? `"${name.trim()}" sudah ada rekod di "${address.trim()}". Jika memang pendua, sila batalkan; orang sama di alamat lain tidak akan dicetuskan — boleh terus simpan.`
+                : `「${name.trim()}」在「${address.trim()}」已有一条记录。确认重复请取消；如果是同一人在不同地址（两间家）不会触发此提醒，可放心保存。`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>取消</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void save(true)}>仍要保存</AlertDialogAction>
+            <AlertDialogCancel>{ms ? "Batal" : "取消"}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void save(true)}>{ms ? "Tetap simpan" : "仍要保存"}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

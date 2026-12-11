@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import { Button } from "@/components/ui/button";
+import { useLang } from "@/lib/collection/i18n";
 import { zonePolygon, type Zone } from "@/lib/collection/types";
 
 // 地图画边界：点一下地图加一个顶点，点顶点可删，至少 3 个顶点围成一个区
@@ -19,6 +20,8 @@ export function ZonePolygonEditor({
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
   const [pts, setPts] = useState<Array<[number, number]>>(() => zonePolygon(zone));
+  const { lang } = useLang();
+  const ms = lang === "ms";
 
   useEffect(() => {
     if (!ref.current || mapRef.current) return;
@@ -46,12 +49,12 @@ export function ZonePolygonEditor({
     layer.clearLayers();
     if (zone.lat != null && zone.lng != null) {
       L.circleMarker([zone.lat, zone.lng], { radius: 7, color: "#4f46e5", fillOpacity: 0.9 })
-        .bindTooltip("区中心")
+        .bindTooltip(ms ? "Pusat zon" : "区中心")
         .addTo(layer);
     }
     pts.forEach((p, i) => {
       L.circleMarker(p, { radius: 6, color: "#0284c7", fillOpacity: 1 })
-        .bindTooltip(`顶点 ${i + 1}（点击删除）`)
+        .bindTooltip(`${ms ? `Titik ${i + 1} (klik untuk padam)` : `顶点 ${i + 1}（点击删除）`}`)
         .on("click", (e) => {
           L.DomEvent.stopPropagation(e as unknown as Event);
           setPts((prev) => prev.filter((_, j) => j !== i));
@@ -66,8 +69,9 @@ export function ZonePolygonEditor({
   return (
     <div className="mt-2 space-y-2 border-t border-slate-100 pt-2">
       <p className="text-xs text-slate-500">
-        在地图上点一下加一个顶点（点已有顶点可删除），至少 3 个顶点围成边界。
-        保存后所有客户会按新边界重新分区。
+        {ms
+          ? "Klik peta untuk tambah titik (klik titik sedia untuk padam), sekurang-kurangnya 3 titik untuk bentuk sempadan. Selepas simpan semua pelanggan di-zon semula ikut sempadan baru."
+          : "在地图上点一下加一个顶点（点已有顶点可删除），至少 3 个顶点围成边界。保存后所有客户会按新边界重新分区。"}
       </p>
       <div
         ref={ref}
@@ -75,21 +79,21 @@ export function ZonePolygonEditor({
         className="relative w-full rounded-xl border border-slate-200"
       />
       <p className="text-xs text-slate-600">
-        当前顶点：{pts.length} 个
-        {pts.length < 3 ? `（还差 ${3 - pts.length} 个才能围成边界）` : ""}
+        {ms ? "Titik semasa" : "当前顶点"}：{pts.length} {ms ? "" : "个"}
+        {pts.length < 3 ? (ms ? ` (kurang ${3 - pts.length} lagi untuk bentuk sempadan)` : `（还差 ${3 - pts.length} 个才能围成边界）`) : ""}
       </p>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="outline" onClick={() => setPts((p) => p.slice(0, -1))} disabled={pts.length === 0}>
-          撤销一点
+          {ms ? "Undo satu titik" : "撤销一点"}
         </Button>
         <Button size="sm" variant="outline" onClick={() => setPts([])} disabled={pts.length === 0}>
-          清除
+          {ms ? "Kosongkan" : "清除"}
         </Button>
         <Button size="sm" onClick={() => onSave(JSON.stringify(pts))} disabled={pts.length < 3 || saving}>
-          {saving ? "保存中…" : "保存边界并重新分区"}
+          {saving ? (ms ? "Menyimpan…" : "保存中…") : ms ? "Simpan sempadan & zon semula" : "保存边界并重新分区"}
         </Button>
         <Button size="sm" variant="ghost" onClick={onCancel}>
-          取消
+          {ms ? "Batal" : "取消"}
         </Button>
       </div>
     </div>

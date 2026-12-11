@@ -43,7 +43,7 @@ const FILTERS: Array<{ id: string; label: StringKey }> = [
 
 export default function TasksPage() {
   const { customers, refresh, hideCustomer, unhideCustomer, hiddenCustomers, zones, zoneFilter, setZoneFilter } = useCollection();
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [filter, setFilter] = useState("all");
   const [q, setQ] = useState("");
   const [complete, setComplete] = useState<Customer | null>(null);
@@ -392,7 +392,7 @@ export default function TasksPage() {
       <AlertDialog open={batchConfirm} onOpenChange={setBatchConfirm}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{t("deleteConfirmTitle").replace("？", `（${selected.size}）？`)}</AlertDialogTitle>
+            <AlertDialogTitle>{lang === "ms" ? `Padam ${selected.size} pelanggan dipilih?` : t("deleteConfirmTitle").replace("？", `（${selected.size}）？`)}</AlertDialogTitle>
             <AlertDialogDescription>
               {t("deleteConfirmDesc")}
             </AlertDialogDescription>

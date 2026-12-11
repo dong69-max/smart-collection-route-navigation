@@ -18,6 +18,7 @@ import {
   saveSetting,
   updateCustomer,
 } from "./api";
+import { useLang } from "./i18n";
 import {
   assignZone,
   haversineKm,
@@ -88,12 +89,14 @@ const SHARED_TZ_KEY = "collection_today_zone";
 const CUSTOM_KEY = "collection_custom_list";
 
 export function CollectionProvider({ children }: { children: ReactNode }) {
+  const { lang } = useLang();
+  const ms = lang === "ms";
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [history, setHistory] = useState<HistoryRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [offline, setOffline] = useState(false);
   const [position, setPosition] = useState<Coords | null>(null);
-  const [positionLabel, setPositionLabel] = useState("尚未获取位置");
+  const [positionLabel, setPositionLabel] = useState(ms ? "Lokasi belum diperoleh" : "尚未获取位置");
   const [positionError, setPositionError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const [plan, setPlan] = useState<RoutePlan | null>(null);
@@ -146,7 +149,7 @@ export function CollectionProvider({ children }: { children: ReactNode }) {
           const d = JSON.parse(raw) as { c: Customer[]; h: HistoryRow[] };
           setCustomers((cur) => (cur.length ? cur : d.c));
           setHistory((cur) => (cur.length ? cur : d.h));
-        } else toast.error(`读取数据失败：${errorText(e)}`);
+        } else toast.error(`${ms ? "Gagal memuatkan data: " : "读取数据失败："}${errorText(e)}`);
       } catch { /* ignore */ }
     } finally {
       setLoading(false);
@@ -243,21 +246,21 @@ export function CollectionProvider({ children }: { children: ReactNode }) {
 
   const clearPosition = useCallback(() => {
     setPosition(null);
-    setPositionLabel("定位已关闭");
+    setPositionLabel(ms ? "Lokasi dimatikan" : "定位已关闭");
     localStorage.removeItem(POS_KEY);
   }, []);
 
   const setManualPosition = useCallback(
     (c: Coords, label?: string) => {
       setPositionError(null);
-      persistPosition(c, label ?? `手动起点 ${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}`);
+      persistPosition(c, label ?? `${ms ? "Titik mula manual" : "手动起点"} ${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}`);
     },
-    [persistPosition],
+    [persistPosition, ms],
   );
 
   const locate = useCallback(async () => {
     if (!("geolocation" in navigator)) {
-      setPositionError("此设备不支持定位，请手动输入起点。");
+      setPositionError(ms ? "Peranti ini tidak menyokong lokasi, sila masukkan titik mula secara manual." : "此设备不支持定位，请手动输入起点。");
       return;
     }
     setLocating(true);
@@ -274,26 +277,32 @@ export function CollectionProvider({ children }: { children: ReactNode }) {
         { lat: pos.coords.latitude, lng: pos.coords.longitude },
         `GPS ${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`,
       );
-      toast.success("已获取当前位置");
+      toast.success(ms ? "Lokasi semasa diperoleh" : "已获取当前位置");
     } catch (e) {
       const err = e as GeolocationPositionError;
       if (err?.code === 1) {
         // 权限被拒：立即清除旧图钉，不再显示可能过期的位置
         clearPosition();
-        setPositionError("定位权限被拒绝，已清除位置图钉。可手动输入起点或使用大本营规划。");
-        toast.error("定位权限被拒绝，已清除位置图钉。");
+        setPositionError(
+          ms
+            ? "Kebenaran lokasi ditolak, pin lokasi dipadam. Boleh masukkan titik mula secara manual atau guna pangkalan untuk perancangan."
+            : "定位权限被拒绝，已清除位置图钉。可手动输入起点或使用大本营规划。",
+        );
+        toast.error(ms ? "Kebenaran lokasi ditolak, pin lokasi dipadam." : "定位权限被拒绝，已清除位置图钉。");
       } else {
         const msg =
           err?.code === 3
-            ? "定位超时，请到空旷处重试或手动输入起点。"
-            : `GPS 获取失败：${err?.message ?? String(e)}`;
+            ? ms
+              ? "Lokasi tamat masa, cuba di tempat terbuka atau masukkan titik mula secara manual."
+              : "定位超时，请到空旷处重试或手动输入起点。"
+            : `${ms ? "GPS gagal: " : "GPS 获取失败："}${err?.message ?? String(e)}`;
         setPositionError(msg);
         toast.error(msg);
       }
     } finally {
       setLocating(false);
     }
-  }, [clearPosition, persistPosition]);
+  }, [clearPosition, persistPosition, ms]);
 
   // 待收客户 = 待处理且未被隐藏：隐藏的不进路线/统计/地图
   const openCustomers = useMemo(() => customers.filter(isShown), [customers]);
@@ -320,7 +329,7 @@ export function CollectionProvider({ children }: { children: ReactNode }) {
   // 一键重新自动分区：先按地址地名对号，再按坐标归入最近的区
   const reclassifyAll = useCallback(async () => {
     if (zones.length === 0) {
-      toast.info("请先添加区（如东区、南区），再自动分区。");
+      toast.info(ms ? "Tambah zon dahulu (cth. Timur, Selatan), kemudian zon semula automatik." : "请先添加区（如东区、南区），再自动分区。");
       return;
     }
     const targets = customers.filter((c) => c.lat != null && c.lng != null);
@@ -335,11 +344,11 @@ export function CollectionProvider({ children }: { children: ReactNode }) {
         updates.map(({ c, z }) => updateCustomer(c._row_id, { zone_id: z?._row_id ?? null })),
       );
       await refresh();
-      toast.success(`已自动分区 ${updates.length} 位客户。`);
+      toast.success(ms ? `${updates.length} pelanggan di-zon automatik.` : `已自动分区 ${updates.length} 位客户。`);
     } else {
-      toast.info("分区已是最新，无需调整。");
+      toast.info(ms ? "Zon sudah terkini, tiada perubahan diperlukan." : "分区已是最新，无需调整。");
     }
-  }, [customers, refresh, zones]);
+  }, [customers, refresh, zones, ms]);
 
   // 路线计划自动跟随任务清单：客户完成/删除/收工归档后，
   // 剔除对应路段并重算总量；一个不剩则清空计划（首页预计距离/时间归零）。
@@ -352,14 +361,30 @@ export function CollectionProvider({ children }: { children: ReactNode }) {
   const planRoute = useCallback(async () => {
     const start = position ?? base;
     if (!start) {
-      setPlanError("请先获取当前位置、设置大本营或手动输入起点。");
-      toast.error("请先获取当前位置或设置大本营。");
+      setPlanError(ms ? "Dapatkan lokasi semasa, tetapkan pangkalan atau masukkan titik mula dahulu." : "请先获取当前位置、设置大本营或手动输入起点。");
+      toast.error(ms ? "Dapatkan lokasi semasa atau tetapkan pangkalan dahulu." : "请先获取当前位置或设置大本营。");
       return;
     }
     const stops = zoneFilteredOpen.filter((c) => c.lat != null && c.lng != null);
     if (stops.length === 0) {
-      setPlanError(zoneFilter === "all" ? "没有已定位的未完成客户，无法规划路线。" : "这个区没有已定位的待收账客户。");
-      toast.error(zoneFilter === "all" ? "没有已定位的未完成客户。" : "这个区没有待收账客户。");
+      setPlanError(
+        zoneFilter === "all"
+          ? ms
+            ? "Tiada pelanggan belum selesai yang berlokasi, tidak boleh rancang laluan."
+            : "没有已定位的未完成客户，无法规划路线。"
+          : ms
+            ? "Zon ini tiada pelanggan belum selesai yang berlokasi."
+            : "这个区没有已定位的待收账客户。",
+      );
+      toast.error(
+        zoneFilter === "all"
+          ? ms
+            ? "Tiada pelanggan belum selesai yang berlokasi."
+            : "没有已定位的未完成客户。"
+          : ms
+            ? "Zon ini tiada pelanggan untuk kutipan."
+            : "这个区没有待收账客户。",
+      );
       return;
     }
     setPlanning(true);
@@ -400,8 +425,8 @@ export function CollectionProvider({ children }: { children: ReactNode }) {
           zoneId: zoneFilter as number | "none",
           name:
             zoneFilter === "none"
-              ? "未分区"
-              : zones.find((z) => z._row_id === zoneFilter)?.name ?? "所选区",
+              ? ms ? "Tiada zon" : "未分区"
+              : zones.find((z) => z._row_id === zoneFilter)?.name ?? (ms ? "Zon pilihan" : "所选区"),
           date: todayKey(),
         };
         setTodayZone(tz);
@@ -411,7 +436,7 @@ export function CollectionProvider({ children }: { children: ReactNode }) {
         ordered.map((leg, i) => updateCustomer(leg.id, { route_order: i + 1 })),
       );
       await refresh();
-      toast.success("路线已规划");
+      toast.success(ms ? "Laluan telah dirancang" : "路线已规划");
     } catch (e) {
       const msg = errorText(e);
       setPlanError(msg);
@@ -419,23 +444,27 @@ export function CollectionProvider({ children }: { children: ReactNode }) {
     } finally {
       setPlanning(false);
     }
-  }, [base, mode, zoneFilteredOpen, persistPlan, position, refresh, zoneFilter, zones]);
+  }, [base, mode, zoneFilteredOpen, persistPlan, position, refresh, zoneFilter, zones, ms]);
 
   const endDay = useCallback(async () => {
     const finished = customers.filter((c) => !isOpen(c));
     if (finished.length === 0) {
-      toast.info("还没有已完成的任务，无需收工。");
+      toast.info(ms ? "Belum ada tugasan selesai, tidak perlu tutup hari." : "还没有已完成的任务，无需收工。");
       return;
     }
     try {
       await Promise.all(finished.map((c) => updateCustomer(c._row_id, { archived: 1 })));
       persistPlan(null);
       await refresh();
-      toast.success(`已收工：${finished.length} 个已完成任务已归档，历史记录保留。`);
+      toast.success(
+        ms
+          ? `Hari ditutup: ${finished.length} tugasan selesai diarkib, rekod sejarah dikekalkan.`
+          : `已收工：${finished.length} 个已完成任务已归档，历史记录保留。`,
+      );
     } catch (e) {
-      toast.error(`收工失败：${errorText(e)}`);
+      toast.error(`${ms ? "Tutup hari gagal: " : "收工失败："}${errorText(e)}`);
     }
-  }, [customers, persistPlan, refresh]);
+  }, [customers, persistPlan, refresh, ms]);
 
   const orderedOpen = useMemo(() => {
     if (!plan) {
@@ -491,18 +520,18 @@ export function CollectionProvider({ children }: { children: ReactNode }) {
     async (id: number) => {
       await updateCustomer(id, { hidden: 1, pinned_next: 0 });
       await refresh();
-      toast.success("已隐藏：今天不去这家，任务页可随时恢复。");
+      toast.success(ms ? "Disembunyikan: hari ini tidak pergi, boleh dipulihkan bila-bila masa di halaman tugasan." : "已隐藏：今天不去这家，任务页可随时恢复。");
     },
-    [refresh],
+    [refresh, ms],
   );
 
   const unhideCustomer = useCallback(
     async (id: number) => {
       await updateCustomer(id, { hidden: 0 });
       await refresh();
-      toast.success("已恢复到今日任务。");
+      toast.success(ms ? "Dipulihkan ke tugasan hari ini." : "已恢复到今日任务。");
     },
-    [refresh],
+    [refresh, ms],
   );
 
   const value: Ctx = {

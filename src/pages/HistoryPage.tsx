@@ -26,7 +26,7 @@ function fmt(ts: number | null) {
 
 export default function HistoryPage() {
   const { history, refresh } = useCollection();
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [q, setQ] = useState("");
   const [toDelete, setToDelete] = useState<HistoryRow | null>(null);
   // 多选批量删除
@@ -115,7 +115,7 @@ export default function HistoryPage() {
           )}
         </div>
         <p className="mt-1 text-sm text-slate-300">
-          共 {history.length} {t("recordsTotal")} · {t("totalCollectedLabel")} {money(totalCollected)}
+          {lang === "ms" ? `Jumlah ${history.length} ${t("recordsTotal")}` : `共 ${history.length} ${t("recordsTotal")}`} · {t("totalCollectedLabel")} {money(totalCollected)}
         </p>
         <div className="relative mt-4">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />

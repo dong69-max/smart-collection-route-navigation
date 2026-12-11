@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import L from "leaflet";
 import type { Base } from "./BaseDialog";
+import { useLang } from "@/lib/collection/i18n";
 import { displaySeq, groupSameSpot, type Coords, type Customer } from "@/lib/collection/types";
 
 const ZONE_COLORS = ["#0284c7", "#7c3aed", "#059669", "#d97706", "#dc2626", "#db2777", "#0891b2"];
@@ -36,6 +37,8 @@ export function RouteMap({
   height?: number;
 }) {
   const ref = useRef<HTMLDivElement | null>(null);
+  const { lang } = useLang();
+  const ms = lang === "ms";
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
   // 上一次自动缩放时地图上的点（内容没变就不重新缩放，避免吞掉用户的手动缩放）
@@ -87,18 +90,18 @@ export function RouteMap({
 
     if (position) {
       L.marker([position.lat, position.lng], {
-        icon: pinIcon("#2563eb", "我", false),
+        icon: pinIcon("#2563eb", ms ? "Saya" : "我", false),
       })
-        .bindPopup("当前位置")
+        .bindPopup(ms ? "Lokasi semasa" : "当前位置")
         .addTo(layer);
       bounds.push([position.lat, position.lng]);
     }
 
     if (base) {
       L.marker([base.lat, base.lng], {
-        icon: pinIcon("#4f46e5", "家", false),
+        icon: pinIcon("#4f46e5", ms ? "Rumah" : "家", false),
       })
-        .bindPopup(`<div style="font-size:13px"><b>🏠 大本营</b><br/>${base.address}</div>`)
+        .bindPopup(`<div style="font-size:13px"><b>🏠 ${ms ? "Pangkalan" : "大本营"}</b><br/>${base.address}</div>`)
         .addTo(layer);
       bounds.push([base.lat, base.lng]);
     }
@@ -127,14 +130,14 @@ export function RouteMap({
         .map(({ c, idx }) => {
           const seq = displaySeq(c, idx + 1);
           const done = !["pending", "in_progress"].includes(c.status);
-          return `<div style="margin-top:6px"><b>${seq != null ? `第 ${seq} 站 · ` : ""}${c.code ? `#${c.code} · ` : ""}${done ? "✅ " : ""}${c.name}</b><br/>${c.address}<br/>欠款 RM ${c.amount}${c.geo_status === "approximate" ? '<br/>📍 坐标：大致位置（自动填入，建议核对）' : ""}</div>`;
+          return `<div style="margin-top:6px"><b>${seq != null ? `${ms ? `Stesen ${seq} · ` : `第 ${seq} 站 · `}` : ""}${c.code ? `#${c.code} · ` : ""}${done ? "✅ " : ""}${c.name}</b><br/>${c.address}<br/>${ms ? "Hutang" : "欠款"} RM ${c.amount}${c.geo_status === "approximate" ? (ms ? '<br/>📍 Koordinat: anggaran (auto, disarank semak)' : '<br/>📍 坐标：大致位置（自动填入，建议核对）') : ""}</div>`;
         })
         .join("");
       const m = L.marker([g.lat, g.lng], {
         icon: pinIcon(color, label, anyOpen && items.some(({ c }) => c.priority === 1)),
       }).addTo(layer);
       m.bindPopup(
-        `<div style="font-size:13px">${items.length > 1 ? `<b>📍 ${items.length} 位客户在同一地点</b>` : ""}${popupRows}</div>`,
+        `<div style="font-size:13px">${items.length > 1 ? `<b>📍 ${items.length} ${ms ? "pelanggan di lokasi sama" : "位客户在同一地点"}</b>` : ""}${popupRows}</div>`,
       );
       if (onSelect && items.length === 1) m.on("click", () => onSelect(items[0].c));
       bounds.push([g.lat, g.lng]);

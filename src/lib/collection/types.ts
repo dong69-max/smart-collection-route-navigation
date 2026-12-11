@@ -71,17 +71,17 @@ export interface ShareVisitInfo {
   at: Date;
 }
 
-// 生成发到微信/WhatsApp 的交差摘要
-export function buildShareText(v: ShareVisitInfo): string {
+// 生成发到微信/WhatsApp 的交差摘要（ms 为马来语）
+export function buildShareText(v: ShareVisitInfo, ms = false): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   const t = v.at;
   const time = `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())} ${pad(t.getHours())}:${pad(t.getMinutes())}`;
-  const lines = [`📋 收账记录 · ${time}`];
-  if (v.code) lines.push(`编号：${v.code}`);
-  lines.push(`客户：${v.name}`, `结果：${v.resultLabel}`);
-  if (v.collected > 0) lines.push(`收款：RM ${v.collected.toFixed(2)}`);
-  if (v.notes) lines.push(`备注：${v.notes}`);
-  lines.push(`地址：${v.address}`);
+  const lines = [ms ? `📋 Rekod kutipan · ${time}` : `📋 收账记录 · ${time}`];
+  if (v.code) lines.push(ms ? `No.: ${v.code}` : `编号：${v.code}`);
+  lines.push(ms ? `Pelanggan: ${v.name}` : `客户：${v.name}`, ms ? `Hasil: ${v.resultLabel}` : `结果：${v.resultLabel}`);
+  if (v.collected > 0) lines.push(ms ? `Kutipan: RM ${v.collected.toFixed(2)}` : `收款：RM ${v.collected.toFixed(2)}`);
+  if (v.notes) lines.push(ms ? `Nota: ${v.notes}` : `备注：${v.notes}`);
+  lines.push(ms ? `Alamat: ${v.address}` : `地址：${v.address}`);
   return lines.join("\n");
 }
 
@@ -150,10 +150,10 @@ export function km(m: number) {
   return `${(m / 1000).toFixed(1)} km`;
 }
 
-export function mins(s: number) {
+export function mins(s: number, ms = false) {
   const m = Math.round(s / 60);
-  if (m < 60) return `${m} 分钟`;
-  return `${Math.floor(m / 60)} 小时 ${m % 60} 分`;
+  if (m < 60) return ms ? `${m} min` : `${m} 分钟`;
+  return ms ? `${Math.floor(m / 60)} jam ${m % 60} min` : `${Math.floor(m / 60)} 小时 ${m % 60} 分`;
 }
 
 export function money(v: number | null | undefined) {

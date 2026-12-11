@@ -13,6 +13,7 @@ import {
 import { Progress } from "@/components/ui/progress";
 import { errorText, geocodeAddresses, insertCustomer, type GeocodeHit } from "@/lib/collection/api";
 import { useCollection } from "@/lib/collection/store";
+import { useLang } from "@/lib/collection/i18n";
 import { assignZone, isDuplicateCustomer, todayKey, type Customer } from "@/lib/collection/types";
 
 interface Row {
@@ -61,6 +62,8 @@ export function ImportDialog({
   onOpenChange: (v: boolean) => void;
 }) {
   const { refresh, zones, customers } = useCollection();
+  const { lang } = useLang();
+  const ms = lang === "ms";
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -131,7 +134,7 @@ export function ImportDialog({
         .filter((r) => r.name && r.address);
 
       if (rows.length === 0) {
-        toast.error("文件中没有可识别的客户资料，请使用模板格式。");
+        toast.error(ms ? "Tiada maklumat pelanggan dikenal pasti dalam fail, sila guna format templat." : "文件中没有可识别的客户资料，请使用模板格式。");
         setBusy(false);
         return;
       }
@@ -174,7 +177,7 @@ export function ImportDialog({
               zone_id: zone?._row_id ?? null,
             });
             if (hit?.ok) ok++;
-            else failed.push(`${row.name} — ${hit?.error ?? "无法定位"}`);
+            else failed.push(`${row.name} — ${hit?.error ?? (ms ? "tidak dapat dilokasi" : "无法定位")}`);
           } catch (e) {
             failed.push(`${row.name} — ${errorText(e)}`);
           }
@@ -184,7 +187,7 @@ export function ImportDialog({
       setSummary({ ok, failed, skipped });
       await refresh();
     } catch (e) {
-      toast.error(`导入失败：${errorText(e)}`);
+      toast.error(`${ms ? "Import gagal" : "导入失败"}：${errorText(e)}`);
     } finally {
       setBusy(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -195,14 +198,14 @@ export function ImportDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>批量导入客户</DialogTitle>
-          <DialogDescription>支持 CSV 与 XLSX，导入后自动定位地址。</DialogDescription>
+          <DialogTitle>{ms ? "Import pelanggan pukal" : "批量导入客户"}</DialogTitle>
+          <DialogDescription>{ms ? "Sokong CSV & XLSX, alamat dilokasi automatik selepas import." : "支持 CSV 与 XLSX，导入后自动定位地址。"}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
           <Button variant="outline" className="h-12 w-full" onClick={downloadTemplate}>
             <Download className="mr-2 h-5 w-5" />
-            下载 Excel 模板
+            {ms ? "Muat turun templat Excel" : "下载 Excel 模板"}
           </Button>
 
           <input
@@ -217,29 +220,29 @@ export function ImportDialog({
           />
           <Button className="h-14 w-full text-lg" disabled={busy} onClick={() => fileRef.current?.click()}>
             <Upload className="mr-2 h-5 w-5" />
-            {busy ? "处理中…" : "选择文件导入"}
+            {busy ? (ms ? "Memproses…" : "处理中…") : ms ? "Pilih fail untuk import" : "选择文件导入"}
           </Button>
 
           {busy && <Progress value={progress} />}
 
           {summary && (
             <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm">
-              <p className="font-semibold text-emerald-700">成功定位：{summary.ok}</p>
+              <p className="font-semibold text-emerald-700">{ms ? "Berjaya dilokasi" : "成功定位"}：{summary.ok}</p>
               {summary.skipped.length > 0 && (
-                <p className="font-semibold text-slate-500">跳过重复：{summary.skipped.length}</p>
+                <p className="font-semibold text-slate-500">{ms ? "Langkau pendua" : "跳过重复"}：{summary.skipped.length}</p>
               )}
-              <p className="font-semibold text-amber-700">已添加但未定位：{summary.failed.length}</p>
+              <p className="font-semibold text-amber-700">{ms ? "Ditambah tapi belum dilokasi" : "已添加但未定位"}：{summary.failed.length}</p>
               {summary.skipped.length > 0 && (
                 <ul className="max-h-40 list-disc space-y-1 overflow-y-auto pl-5 text-xs text-slate-500">
                   {summary.skipped.map((s, i) => (
-                    <li key={i}>{s}（同名同地址已存在）</li>
+                    <li key={i}>{s}{ms ? " (nama & alamat sama sudah wujud)" : "（同名同地址已存在）"}</li>
                   ))}
                 </ul>
               )}
               {summary.failed.length > 0 && (
                 <ul className="max-h-40 list-disc space-y-1 overflow-y-auto pl-5 text-xs text-slate-600">
                   {summary.failed.map((f, i) => (
-                    <li key={i}>{f}（已入库；导航不受影响，图钉稍后可在编辑里修正）</li>
+                    <li key={i}>{f}{ms ? " (dalam sistem; navigasi tak terjejas, pin boleh dibetulkan kemudian dalam Sunting)" : "（已入库；导航不受影响，图钉稍后可在编辑里修正）"}</li>
                   ))}
                 </ul>
               )}
