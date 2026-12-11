@@ -6,6 +6,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { useLang } from "@/lib/collection/i18n";
 // 导航目标：客户或大本营都满足这个形状
 export interface NavTarget {
   name: string;
@@ -41,16 +42,17 @@ export function NavigationChooserDialog({
   onOpenChange: (v: boolean) => void;
 }) {
   if (!customer) return null;
+  const { t } = useLang();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>开始导航</DialogTitle>
+          <DialogTitle>{t("startNav")}</DialogTitle>
           <DialogDescription>
             {customer.name} · {customer.address}
           </DialogDescription>
         </DialogHeader>
-        <p className="text-xs text-slate-500">按地址导航（与你自己往 Google Maps 输入地址一致，最准）。</p>
+        <p className="text-xs text-slate-500">{t("navByAddress")}</p>
         <div className="grid gap-2">
           <Button
             className="h-16 justify-center text-lg"
@@ -78,7 +80,7 @@ export function NavigationChooserDialog({
               onOpenChange(false);
             }}
           >
-            地址找不到？改用图钉坐标导航
+            {t("navByCoords")}
           </Button>
         </div>
       </DialogContent>

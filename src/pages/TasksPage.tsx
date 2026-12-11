@@ -28,19 +28,22 @@ import { LetterScanDialog } from "@/components/collection/LetterScanDialog";
 import { useCollection } from "@/lib/collection/store";
 import { deleteCustomer, errorText } from "@/lib/collection/api";
 import { isOpen, money, type Customer, type TaskStatus } from "@/lib/collection/types";
+import { useLang } from "@/lib/collection/i18n";
+import type { StringKey } from "@/lib/collection/i18n";
 
-const FILTERS: Array<{ id: string; label: string }> = [
-  { id: "all", label: "全部" },
-  { id: "pending", label: "待处理" },
-  { id: "in_progress", label: "进行中" },
-  { id: "done", label: "已完成" },
-  { id: "unpaid", label: "未收款" },
-  { id: "partial", label: "部分收款" },
-  { id: "not_found", label: "找不到人" },
+const FILTERS: Array<{ id: string; label: StringKey }> = [
+  { id: "all", label: "filterAll" },
+  { id: "pending", label: "filterPending" },
+  { id: "in_progress", label: "filterInProgress" },
+  { id: "done", label: "filterDone" },
+  { id: "unpaid", label: "filterUnpaid" },
+  { id: "partial", label: "filterPartial" },
+  { id: "not_found", label: "filterNotFound" },
 ];
 
 export default function TasksPage() {
   const { customers, refresh, hideCustomer, unhideCustomer, hiddenCustomers, zones, zoneFilter, setZoneFilter } = useCollection();
+  const { t } = useLang();
   const [filter, setFilter] = useState("all");
   const [q, setQ] = useState("");
   const [complete, setComplete] = useState<Customer | null>(null);
@@ -99,7 +102,7 @@ export default function TasksPage() {
     try {
       await deleteCustomer(id);
       await refresh();
-      toast.success("已删除");
+      toast.success(t("deleted"));
     } catch (e) {
       toast.error(errorText(e));
     }
@@ -136,10 +139,10 @@ export default function TasksPage() {
     try {
       await Promise.all([...selected].map((id) => deleteCustomer(id)));
       await refresh();
-      toast.success(`已删除 ${selected.size} 位客户`);
+      toast.success(`${t("deleted")} ${selected.size} ${t("deletedCustomers")}`);
       exitSelectMode();
     } catch (e) {
-      toast.error(`删除失败：${errorText(e)}`);
+      toast.error(`${t("deleteFailed")}：${errorText(e)}`);
     } finally {
       setBatchConfirm(false);
     }
@@ -149,7 +152,7 @@ export default function TasksPage() {
     <div className="min-h-screen">
       <header className="bg-slate-900 px-4 pb-5 pt-9 text-white">
         <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-extrabold tracking-tight">今日任务</h1>
+          <h1 className="text-2xl font-extrabold tracking-tight">{t("todayTasks")}</h1>
           <div className="flex gap-2">
             {active.length > 0 && (
               <Button
@@ -158,7 +161,7 @@ export default function TasksPage() {
                 className="h-9 border-white/40 bg-white/10 text-white hover:bg-white/20 hover:text-white"
                 onClick={() => (selectMode ? exitSelectMode() : setSelectMode(true))}
               >
-                {selectMode ? "退出多选" : "多选"}
+                {selectMode ? t("exitMulti") : t("multiSelect")}
               </Button>
             )}
             {!selectMode && (
@@ -169,22 +172,22 @@ export default function TasksPage() {
                     className="h-9 bg-white px-3 text-sm font-semibold text-slate-900 hover:bg-slate-100 hover:text-slate-900"
                   >
                     <Plus className="mr-1 h-4 w-4" />
-                    添加
+                    {t("add")}
                     <ChevronDown className="ml-0.5 h-3.5 w-3.5" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-48">
                   <DropdownMenuItem onClick={() => setAddOpen(true)}>
                     <Plus className="mr-2 h-4 w-4" />
-                    手动添加客户
+                    {t("addManually")}
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => setImportOpen(true)}>
                     <Upload className="mr-2 h-4 w-4" />
-                    批量导入（Excel）
+                    {t("importExcel")}
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => setScanOpen(true)}>
                     <Camera className="mr-2 h-4 w-4" />
-                    拍照添加（信件）
+                    {t("addPhoto")}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -192,7 +195,7 @@ export default function TasksPage() {
           </div>
         </div>
         <p className="mt-1 text-sm text-slate-300">
-          完成进度 {done} / {active.length}
+          {t("doneProgress")} {done} / {active.length}
         </p>
         <Progress
           value={active.length ? (done / active.length) * 100 : 0}
@@ -203,7 +206,7 @@ export default function TasksPage() {
           <Input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="搜索姓名 / 编号 / 电话 / 地址"
+            placeholder={t("searchCustomer")}
             className="h-12 border-0 bg-white/10 pl-9 text-white placeholder:text-slate-400"
           />
         </div>
@@ -215,9 +218,9 @@ export default function TasksPage() {
               className="h-9 border-white/30 bg-white/10 text-white hover:bg-white/20"
               onClick={toggleAll}
             >
-              {allSelected ? "取消全选" : "全选本页结果"}
+              {allSelected ? t("unselectAll") : t("selectAll")}
             </Button>
-            <span className="text-xs text-slate-300">已选 {selected.size} 位</span>
+            <span className="text-xs text-slate-300">{t("selectedCount")} {selected.size} </span>
           </div>
         )}
       </header>
@@ -234,7 +237,7 @@ export default function TasksPage() {
                   : "bg-slate-100 text-slate-600 hover:bg-slate-200"
               }`}
             >
-              {f.label}
+              {t(f.label)}
             </button>
           ))}
         </div>
@@ -248,7 +251,7 @@ export default function TasksPage() {
                   : "border-slate-200 bg-white text-slate-500 hover:border-indigo-300 hover:text-indigo-600"
               }`}
             >
-              全部地区-{active.length}
+              {t("allZones")}-{active.length}
             </button>
             {zones.map((z) => (
               <button
@@ -272,7 +275,7 @@ export default function TasksPage() {
                     : "border-slate-200 bg-white text-slate-500 hover:border-indigo-300 hover:text-indigo-600"
                 }`}
               >
-                未分区-{zoneCount("none")}
+                {t("unzoned")}-{zoneCount("none")}
               </button>
             )}
           </div>
@@ -281,7 +284,7 @@ export default function TasksPage() {
 
       <div className="space-y-3 px-4 pb-8 pt-4">
         {!selectMode && list.length === 0 && (
-          <p className="rounded-2xl border border-slate-200/70 bg-white p-6 text-center text-sm text-slate-500">没有匹配的客户。</p>
+          <p className="rounded-2xl border border-slate-200/70 bg-white p-6 text-center text-sm text-slate-500">{t("noMatch")}</p>
         )}
         {list.slice(0, selectMode ? list.length : shown).map((c) =>
           selectMode ? (
@@ -328,16 +331,16 @@ export default function TasksPage() {
 
         {!selectMode && list.length > shown && (
           <Button variant="outline" className="h-12 w-full" onClick={() => setShown((n) => n + 30)}>
-            再显示 30 位（还有 {list.length - shown} 位）
+            {t("showMore")} {list.length - shown} {t("more")}
           </Button>
         )}
 
         {hiddenCustomers.length > 0 && (
           <section className="rounded-2xl border border-slate-400 bg-slate-50 p-4">
             <h2 className="text-sm font-bold text-slate-700">
-              🙈 已隐藏 {hiddenCustomers.length} 位客户（今天不去）
+              🙈 {t("hidden")} {hiddenCustomers.length} {t("hiddenToday")}
             </h2>
-            <p className="mt-0.5 text-xs text-stone-950">点客户名字可查看和修改详情，想去了随时恢复显示。</p>
+            <p className="mt-0.5 text-xs text-stone-950">{t("hiddenHint")}</p>
             <ul className="mt-3 space-y-2">
               {hiddenCustomers.map((c) => (
                 <li key={c._row_id} className="flex items-center justify-between gap-2 text-sm">
@@ -356,7 +359,7 @@ export default function TasksPage() {
                     className="h-9 shrink-0"
                     onClick={() => void unhideCustomer(c._row_id)}
                   >
-                    恢复显示
+                    {t("restore")}
                   </Button>
                 </li>
               ))}
@@ -373,7 +376,7 @@ export default function TasksPage() {
             onClick={exitSelectMode}
           >
             <X className="mr-1 h-4 w-4" />
-            取消
+            {t("cancel")}
           </Button>
           <Button
             className="flex-[2] bg-rose-600 py-3.5 text-base hover:bg-rose-700"
@@ -381,7 +384,7 @@ export default function TasksPage() {
             onClick={() => setBatchConfirm(true)}
           >
             <Trash2 className="mr-1 h-4 w-4" />
-            删除所选（{selected.size}）
+            {t("deleteSelected")}（{selected.size}）
           </Button>
         </div>
       )}
@@ -389,18 +392,18 @@ export default function TasksPage() {
       <AlertDialog open={batchConfirm} onOpenChange={setBatchConfirm}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>删除所选的 {selected.size} 位客户？</AlertDialogTitle>
+            <AlertDialogTitle>{t("deleteConfirmTitle").replace("？", `（${selected.size}）？`)}</AlertDialogTitle>
             <AlertDialogDescription>
-              将永久删除这 {selected.size} 位客户及其任务信息，删除后无法恢复。
+              {t("deleteConfirmDesc")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>取消</AlertDialogCancel>
+            <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-rose-600 hover:bg-rose-700"
               onClick={() => void removeBatch()}
             >
-              确认删除
+              {t("confirmDelete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

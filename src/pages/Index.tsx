@@ -24,6 +24,7 @@ import { LetterScanDialog } from "@/components/collection/LetterScanDialog";
 import { useCollection } from "@/lib/collection/store";
 import { toast } from "sonner";
 import { isOpen, km, mins, money, zoneOverview, type Customer } from "@/lib/collection/types";
+import { useLang } from "@/lib/collection/i18n";
 
 function Stat({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
@@ -56,6 +57,7 @@ export default function Index() {
     endDay,
   } = useCollection();
   const navigate = useNavigate();
+  const { t } = useLang();
   const [addOpen, setAddOpen] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -83,17 +85,17 @@ export default function Index() {
   const outstanding = scoped.filter(isOpen).reduce((a, c) => a + c.amount, 0);
   const progress = total === 0 ? 0 : Math.round((doneCount / total) * 100);
   const returnText = base && plan?.return_leg
-    ? `返回大本营：${km(plan.return_leg.distance_m)} · 约 ${mins(plan.return_leg.duration_s)}`
+    ? `${t("returnToCamp")}：${km(plan.return_leg.distance_m)} · ${t("approx")} ${mins(plan.return_leg.duration_s)}`
     : null;
   const buildReport = () => {
     const d = new Date();
     const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     return [
-      `📋 收工日报 ${date}${todayZone ? `（${todayZone.name}）` : ""}`,
-      `✅ 已完成：${doneCount} / ${total} 家`,
-      `💰 收款总额：${money(collected)}`,
-      `⏳ 未收：${openCount} 家，欠款 ${money(outstanding)}`,
-      plan ? `🚗 预计路程：${km(plan.total_distance_m)} · ${mins(plan.total_duration_s)}` : "",
+      `📋 ${t("reportTitle")} ${date}${todayZone ? `（${todayZone.name}）` : ""}`,
+      `✅ ${t("doneCount")}：${doneCount} / ${total} ${t("unitHouseholds")}`,
+      `💰 ${t("collectedTotal")}：${money(collected)}`,
+      `⏳ ${t("uncollected")}：${openCount} ${t("unitHouseholds")}，${t("debt")} ${money(outstanding)}`,
+      plan ? `🚗 ${t("estRoute")}：${km(plan.total_distance_m)} · ${mins(plan.total_duration_s)}` : "",
     ]
       .filter(Boolean)
       .join("\n");
@@ -106,39 +108,39 @@ export default function Index() {
   return (
     <div className="min-h-screen">
       <header className="rounded-b-3xl bg-gradient-to-br from-sky-700 via-sky-600 to-cyan-500 px-4 pb-6 pt-8 text-white shadow-lg">
-        <p className="text-xs uppercase tracking-widest text-sky-100">智能收账路线导航</p>
+        <p className="text-xs uppercase tracking-widest text-sky-100">{t("appName")}</p>
         <p className="mt-2 flex items-center gap-2 text-sm">
           <MapPin className="h-4 w-4" />
-          <span className="truncate">{positionLabel}</span>
+          <span className="truncate">{positionLabel === "尚未获取位置" ? t("notLocatedYet") : positionLabel}</span>
         </p>
         {base && (
           <button
             onClick={() => setNavBaseOpen(true)}
             className="mt-1 flex items-center gap-1 text-left text-xs font-semibold text-sky-50 underline underline-offset-2"
           >
-            🏠 导航到大本营：{base.address}
+            🏠 {t("navToCamp")}：{base.address}
           </button>
         )}
         {todayZone && (
           <div className="mt-3 flex items-center justify-between rounded-2xl bg-white/15 px-3 py-2">
-            <p className="text-sm font-bold">🎯 今日目标：{todayZone.name}</p>
-            <p className="text-xs text-sky-100">剩余 {openCount} 家</p>
+            <p className="text-sm font-bold">🎯 {t("todayTarget")}：{todayZone.name}</p>
+            <p className="text-xs text-sky-100">{t("remaining")} {openCount} {t("unitHouseholds")}</p>
           </div>
         )}
 
         <div className="mt-4 grid grid-cols-3 gap-2">
-          <Stat label={todayZone ? `今日任务·${todayZone.name}` : "今日任务"} value={`${total}`} />
-          <Stat label="已完成" value={`${doneCount}`} tone="text-emerald-200" />
-          <Stat label="剩余" value={`${openCount}`} tone="text-amber-200" />
+          <Stat label={todayZone ? `${t("todayTaskZone")}·${todayZone.name}` : t("todayTaskZone")} value={`${total}`} />
+          <Stat label={t("doneLabel")} value={`${doneCount}`} tone="text-emerald-200" />
+          <Stat label={t("remainLabel")} value={`${openCount}`} tone="text-amber-200" />
         </div>
         <div className="mt-2 grid grid-cols-2 gap-2">
-          <Stat label="预计驾驶距离" value={plan ? km(plan.total_distance_m) : "—"} />
-          <Stat label="预计驾驶时间" value={plan ? mins(plan.total_duration_s) : "—"} />
+          <Stat label={t("estDistance")} value={plan ? km(plan.total_distance_m) : "—"} />
+          <Stat label={t("estTime")} value={plan ? mins(plan.total_duration_s) : "—"} />
         </div>
 
         <div className="mt-4">
           <div className="flex justify-between text-xs text-sky-100">
-            <span>完成进度</span>
+            <span>{t("doneProgress")}</span>
             <span>
               {doneCount} / {total}
             </span>
@@ -152,7 +154,7 @@ export default function Index() {
         <div className="grid gap-2">
           <Button className="h-14 text-lg" onClick={() => void locate()} disabled={locating}>
             <Crosshair className="mr-2 h-5 w-5" />
-            {locating ? "定位中…" : "获取当前位置"}
+            {locating ? t("locating") : t("getLocation")}
           </Button>
           <Button
             className="h-14 bg-slate-900 text-lg text-white hover:bg-slate-800"
@@ -160,7 +162,7 @@ export default function Index() {
             disabled={planning}
           >
             <Brain className="mr-2 h-5 w-5" />
-            {planning ? "计算真实道路路线中…" : "智能规划路线"}
+            {planning ? t("calculating") : t("planRoute")}
           </Button>
         </div>
 
@@ -172,7 +174,7 @@ export default function Index() {
             </p>
             <div className="flex gap-2">
               <Input
-                placeholder="手动起点：纬度,经度"
+                placeholder={t("manualStart")}
                 value={manual}
                 onChange={(e) => setManual(e.target.value)}
                 className="h-11"
@@ -186,7 +188,7 @@ export default function Index() {
                   setManual("");
                 }}
               >
-                使用
+                {t("use")}
               </Button>
             </div>
           </div>
@@ -200,52 +202,52 @@ export default function Index() {
 
         {ungeocoded > 0 && (
           <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-            有 {ungeocoded} 位客户地址未能定位，路线不会包含他们。请到「任务」页检查地址。
+            {ungeocoded} {t("ungeocoded")}
           </div>
         )}
 
         <div className="grid grid-cols-3 gap-2.5">
           <Button
             variant="outline"
-            className="h-16 flex-col gap-1 rounded-2xl text-[13px] font-semibold"
+            className="h-16 flex-col gap-1 rounded-2xl px-1 text-xs font-semibold leading-tight"
             onClick={() => setScanOpen(true)}
           >
             <Camera className="h-6 w-6 text-sky-600" />
-            拍照添加
+            {t("photoAdd")}
           </Button>
           <Button
             variant="outline"
-            className="h-16 flex-col gap-1 rounded-2xl text-[13px] font-semibold"
+            className="h-16 flex-col gap-1 rounded-2xl px-1 text-xs font-semibold leading-tight"
             onClick={() => setAddOpen(true)}
           >
             <Plus className="h-6 w-6 text-sky-600" />
-            添加客户
+            {t("addCustomer")}
           </Button>
           <Button
             variant="outline"
-            className="h-16 flex-col gap-1 rounded-2xl text-[13px] font-semibold"
+            className="h-16 flex-col gap-1 rounded-2xl px-1 text-xs font-semibold leading-tight"
             onClick={() => setImportOpen(true)}
           >
             <Upload className="h-6 w-6 text-sky-600" />
-            批量导入
+            {t("bulkImport")}
           </Button>
         </div>
 
         <div className="grid grid-cols-2 gap-2.5">
           <Button variant="outline" className="h-12 text-base font-semibold" onClick={() => setBaseOpen(true)}>
-            🏠 设置大本营
+            🏠 {t("setCamp")}
           </Button>
           <Button
             variant="outline"
             className="h-12 text-base font-semibold text-indigo-700 hover:text-indigo-700"
             onClick={() => setZoneOpen(true)}
           >
-            🗺️ 分区管理
+            🗺️ {t("zoneManage")}
           </Button>
         </div>
 
         <section className="rounded-2xl border border-slate-300 bg-white p-4">
-          <p className="text-sm font-bold text-slate-800">📊 分区总览（还剩多少家 / 欠款合计）</p>
+          <p className="text-sm font-bold text-slate-800">{t("zoneOverviewTitle")}</p>
           <ul className="mt-2 divide-y divide-slate-100">
             {zoneOverview(customers, zones).map((s) => (
               <li key={String(s.zoneId)}>
@@ -255,7 +257,7 @@ export default function Index() {
                   onClick={() => { setZoneFilter(s.zoneId); navigate("/tasks"); }}
                 >
                   <span className="font-semibold text-slate-900">{s.name}</span>
-                  <span className="text-sm text-slate-600">{s.remaining} 家 · <b className="text-rose-600">{money(s.owed)}</b></span>
+                  <span className="text-sm text-slate-600">{s.remaining} {t("unitHouseholds")} · <b className="text-rose-600">{money(s.owed)}</b></span>
                 </button>
               </li>
             ))}
@@ -267,12 +269,12 @@ export default function Index() {
           if (fix.length === 0) return null;
           return (
             <section className="rounded-2xl border border-amber-300 bg-amber-50 p-4">
-              <p className="text-sm font-bold text-amber-900">📍 待校正（{fix.length}）：位置不准或手动定位的客户</p>
+              <p className="text-sm font-bold text-amber-900">{t("pendingFix")}（{fix.length}）：{t("pendingFixDesc")}</p>
               <ul className="mt-2 space-y-1">
                 {fix.map((c) => (
                   <li key={c._row_id} className="flex items-center justify-between gap-2 text-sm">
-                    <span className="min-w-0 truncate">{c.name} <span className="text-xs text-amber-700">{c.lat == null ? "未定位" : c.geo_status === "manual" ? "手动" : "大概"}</span></span>
-                    <Button size="sm" variant="outline" className="h-8 shrink-0" onClick={() => { setFixCustomer(c); setFixOpen(true); }}>校正</Button>
+                    <span className="min-w-0 truncate">{c.name} <span className="text-xs text-amber-700">{c.lat == null ? t("notLocated") : c.geo_status === "manual" ? t("manualGeo") : t("approxGeo")}</span></span>
+                    <Button size="sm" variant="outline" className="h-8 shrink-0" onClick={() => { setFixCustomer(c); setFixOpen(true); }}>{t("fix")}</Button>
                   </li>
                 ))}
               </ul>
@@ -282,7 +284,7 @@ export default function Index() {
 
         {nearby.length > 0 && (
           <section className="rounded-2xl border border-sky-200 bg-sky-50 p-4">
-            <p className="text-sm font-semibold text-sky-900">附近还有 {nearby.length} 个任务</p>
+            <p className="text-sm font-semibold text-sky-900">{t("nearbyTasks")} {nearby.length} </p>
             <ul className="mt-2 space-y-1 text-sm text-slate-700">
               {nearby.map(({ customer, km: d }) => (
                 <li key={customer._row_id} className="flex justify-between">
@@ -292,21 +294,21 @@ export default function Index() {
               ))}
             </ul>
             <Button variant="outline" className="mt-3 h-12 w-full" onClick={() => void planRoute()}>
-              重新规划路线
+              {t("replan")}
             </Button>
           </section>
         )}
 
         <section>
           <div className="mb-2 flex items-center justify-between">
-            <h2 className="text-base font-bold text-cyan-200">下一站</h2>
+            <h2 className="text-base font-bold text-cyan-200">{t("nextStop")}</h2>
             <Button variant="ghost" size="sm" className="text-cyan-300 hover:bg-cyan-400/10 hover:text-cyan-200" onClick={() => navigate("/route")}>
-              查看完整路线
+              {t("viewFullRoute")}
             </Button>
           </div>
           {orderedOpen.length === 0 ? (
             <p className="rounded-2xl bg-white p-6 text-center text-sm text-slate-500">
-              今天还没有待处理客户，先添加或导入客户吧。
+              {t("emptyToday")}
             </p>
           ) : (
             <div className="rounded-2xl border border-slate-400 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
@@ -332,14 +334,14 @@ export default function Index() {
               </p>
               <div className="mt-3 grid grid-cols-2 gap-2.5">
                 <Button className="h-12 text-base font-semibold" onClick={() => setNavCustomer(orderedOpen[0])}>
-                  开始导航
+                  {t("startNav")}
                 </Button>
                 <Button
                   variant="outline"
                   className="h-12 text-base font-semibold"
                   onClick={() => setComplete(orderedOpen[0])}
                 >
-                  完成任务
+                  {t("completeTask")}
                 </Button>
               </div>
             </div>
@@ -348,11 +350,11 @@ export default function Index() {
 
         <div className="rounded-2xl bg-white p-4 text-sm text-slate-600">
           <div className="flex justify-between">
-            <span>今日已收</span>
+            <span>{t("collectedToday")}</span>
             <span className="font-semibold text-emerald-600">{money(collected)}</span>
           </div>
           <div className="mt-1 flex justify-between">
-            <span>剩余欠款</span>
+            <span>{t("outstandingDebt")}</span>
             <span className="font-semibold text-rose-600">{money(outstanding)}</span>
           </div>
           {doneCount > 0 && (
@@ -362,7 +364,7 @@ export default function Index() {
               onClick={() => setEndDayOpen(true)}
             >
               <PartyPopper className="mr-1 h-4 w-4" />
-              今日收工，重置任务
+              {t("endDay")}
             </Button>
           )}
         </div>
@@ -378,7 +380,7 @@ export default function Index() {
       />
       <BaseDialog open={baseOpen} onOpenChange={setBaseOpen} onSaved={() => void reloadBase()} />
       <NavigationChooserDialog
-        customer={base ? { name: "大本营", address: base.address, lat: base.lat, lng: base.lng } : null}
+        customer={base ? { name: t("camp"), address: base.address, lat: base.lat, lng: base.lng } : null}
         open={navBaseOpen}
         onOpenChange={setNavBaseOpen}
       />
@@ -387,9 +389,9 @@ export default function Index() {
       <AlertDialog open={endDayOpen} onOpenChange={setEndDayOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>今日收工，重置任务？</AlertDialogTitle>
+            <AlertDialogTitle>{t("endDayTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              将把 {doneCount} 个已完成的任务从今日列表归档，进度重新归零，方便明天开始新任务。收账历史记录会完整保留。
+              {t("endDayDesc")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="flex gap-2">
@@ -402,14 +404,14 @@ export default function Index() {
                   if (navigator.share) await navigator.share({ text });
                   else {
                     await navigator.clipboard.writeText(text);
-                    toast.success("日报已复制，可粘贴发送");
+                    toast.success(t("reportCopied"));
                   }
                 } catch {
                   /* 取消分享 */
                 }
               }}
             >
-              📤 分享今日日报
+              📤 {t("shareReport")}
             </Button>
             <Button
               variant="outline"
@@ -420,14 +422,14 @@ export default function Index() {
             </Button>
           </div>
           <AlertDialogFooter>
-            <AlertDialogCancel>取消</AlertDialogCancel>
+            <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 setEndDayOpen(false);
                 void endDay();
               }}
             >
-              确认收工
+              {t("confirmEndDay")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

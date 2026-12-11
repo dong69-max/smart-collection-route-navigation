@@ -16,6 +16,7 @@ import {
 import { deleteHistory, errorText } from "@/lib/collection/api";
 import { useCollection } from "@/lib/collection/store";
 import { money, parseHistoryPhotos, type HistoryRow } from "@/lib/collection/types";
+import { useLang } from "@/lib/collection/i18n";
 
 function fmt(ts: number | null) {
   if (!ts) return "—";
@@ -25,6 +26,7 @@ function fmt(ts: number | null) {
 
 export default function HistoryPage() {
   const { history, refresh } = useCollection();
+  const { t } = useLang();
   const [q, setQ] = useState("");
   const [toDelete, setToDelete] = useState<HistoryRow | null>(null);
   // 多选批量删除
@@ -74,7 +76,7 @@ export default function HistoryPage() {
     try {
       await deleteHistory(row._row_id);
       await refresh();
-      toast.success("记录已删除");
+      toast.success(t("recordDeleted"));
     } catch (e) {
       toast.error(errorText(e));
     } finally {
@@ -87,10 +89,10 @@ export default function HistoryPage() {
     try {
       await Promise.all([...selected].map((id) => deleteHistory(id)));
       await refresh();
-      toast.success(`已删除 ${selected.size} 条记录`);
+      toast.success(`${t("deleted")} ${selected.size} ${t("deletedRecords")}`);
       exitSelectMode();
     } catch (e) {
-      toast.error(`删除失败：${errorText(e)}`);
+      toast.error(`${t("deleteFailed")}：${errorText(e)}`);
     } finally {
       setBatchConfirm(false);
     }
@@ -100,7 +102,7 @@ export default function HistoryPage() {
     <div className="min-h-screen">
       <header className="bg-slate-900 px-4 pb-5 pt-9 text-white">
         <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-extrabold tracking-tight">收账历史</h1>
+          <h1 className="text-2xl font-extrabold tracking-tight">{t("historyTitle")}</h1>
           {history.length > 0 && (
             <Button
               size="sm"
@@ -108,19 +110,19 @@ export default function HistoryPage() {
               className="h-9 border-white/40 bg-white/10 text-white hover:bg-white/20 hover:text-white"
               onClick={() => (selectMode ? exitSelectMode() : setSelectMode(true))}
             >
-              {selectMode ? "退出多选" : "多选"}
+              {selectMode ? t("exitMulti") : t("multiSelect")}
             </Button>
           )}
         </div>
         <p className="mt-1 text-sm text-slate-300">
-          共 {history.length} 笔记录 · 累计收款 {money(totalCollected)}
+          共 {history.length} {t("recordsTotal")} · {t("totalCollectedLabel")} {money(totalCollected)}
         </p>
         <div className="relative mt-4">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <Input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="搜索客户 / 结果 / 备注"
+            placeholder={t("searchHistory")}
             className="h-12 border-0 bg-white/10 pl-9 text-white placeholder:text-slate-400"
           />
         </div>
@@ -132,16 +134,16 @@ export default function HistoryPage() {
               className="h-9 border-white/30 bg-white/10 text-white hover:bg-white/20"
               onClick={toggleAll}
             >
-              {allSelected ? "取消全选" : "全选本页结果"}
+              {allSelected ? t("unselectAll") : t("selectAll")}
             </Button>
-            <span className="text-xs text-slate-300">已选 {selected.size} 条</span>
+            <span className="text-xs text-slate-300">{t("selectedCount")} {selected.size} {t("recordsTotal")}</span>
           </div>
         )}
       </header>
 
       <div className="space-y-3 px-4 pt-4 pb-8">
         {list.length === 0 && (
-          <p className="rounded-2xl border border-slate-200/70 bg-white p-6 text-center text-sm text-slate-500">还没有记录。</p>
+          <p className="rounded-2xl border border-slate-200/70 bg-white p-6 text-center text-sm text-slate-500">{t("noRecords")}</p>
         )}
         {list.map((h) => {
           const isSel = selected.has(h._row_id);
@@ -157,7 +159,7 @@ export default function HistoryPage() {
                 {selectMode && (
                   <button
                     type="button"
-                    aria-label={`选择 ${h.customer_name ?? "记录"}`}
+                    aria-label={`${t("select")} ${h.customer_name ?? ""}`}
                     onClick={(e) => {
                       e.stopPropagation();
                       toggle(h._row_id);
@@ -178,14 +180,14 @@ export default function HistoryPage() {
                     <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{h.result}</span>
                     <span className="text-base font-extrabold tabular-nums text-emerald-600">{money(h.collected_amount)}</span>
                   </div>
-                  {h.notes && <p className="mt-1 text-[13px] text-slate-400">备注：{h.notes}</p>}
+                  {h.notes && <p className="mt-1 text-[13px] text-slate-400">{t("notes")}：{h.notes}</p>}
                   {parseHistoryPhotos(h).length > 0 && (
                     <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
                       {parseHistoryPhotos(h).map((p, i) => (
                         <img
                           key={`${h._row_id}-${i}`}
                           src={`${p}?w=200`}
-                          alt={`${h.customer_name ?? "客户"} 照片 ${i + 1}`}
+                          alt={`${h.customer_name ?? ""} ${t("photo")} ${i + 1}`}
                           className="h-20 w-20 shrink-0 cursor-pointer rounded-lg border border-slate-200 object-cover"
                           onClick={() => window.open(`${p}?w=800`, "_blank")}
                         />
@@ -202,7 +204,7 @@ export default function HistoryPage() {
                   onClick={() => setToDelete(h)}
                 >
                   <Trash2 className="mr-1 h-4 w-4" />
-                  删除
+                  {t("delete")}
                 </Button>
               )}
             </div>
@@ -218,7 +220,7 @@ export default function HistoryPage() {
             onClick={exitSelectMode}
           >
             <X className="mr-1 h-4 w-4" />
-            取消
+            {t("cancel")}
           </Button>
           <Button
             className="flex-[2] bg-rose-600 py-3.5 text-base hover:bg-rose-700"
@@ -226,7 +228,7 @@ export default function HistoryPage() {
             onClick={() => setBatchConfirm(true)}
           >
             <Trash2 className="mr-1 h-4 w-4" />
-            删除所选（{selected.size}）
+            {t("deleteSelected")}（{selected.size}）
           </Button>
         </div>
       )}
@@ -234,18 +236,18 @@ export default function HistoryPage() {
       <AlertDialog open={toDelete !== null} onOpenChange={(v) => !v && setToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>删除这条记录？</AlertDialogTitle>
+            <AlertDialogTitle>{t("deleteRecordTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              将删除「{toDelete?.customer_name}」在 {fmt(toDelete?.recorded_at ?? null)} 的收账记录，删除后无法恢复。
+              「{toDelete?.customer_name}」{t("recordOf")} {fmt(toDelete?.recorded_at ?? null)} — {t("deleteRecordDesc")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>取消</AlertDialogCancel>
+            <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-rose-600 hover:bg-rose-700"
               onClick={() => toDelete && void remove(toDelete)}
             >
-              删除
+              {t("delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -254,18 +256,18 @@ export default function HistoryPage() {
       <AlertDialog open={batchConfirm} onOpenChange={setBatchConfirm}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>删除所选的 {selected.size} 条记录？</AlertDialogTitle>
+            <AlertDialogTitle>{t("deleteRecordsTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              将永久删除这 {selected.size} 条收账记录，删除后无法恢复，累计收款金额也会相应减少。
+              {t("deleteRecordsDesc")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>取消</AlertDialogCancel>
+            <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-rose-600 hover:bg-rose-700"
               onClick={() => void removeBatch()}
             >
-              确认删除
+              {t("confirmDelete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

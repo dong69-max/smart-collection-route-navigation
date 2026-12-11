@@ -13,8 +13,21 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { NavigationChooserDialog } from "./navigation";
-import { STATUS_LABELS, money, summarizeVisits, timeWindowLabel, type Customer } from "@/lib/collection/types";
+import { money, summarizeVisits, timeWindowLabel, type Customer, type TaskStatus } from "@/lib/collection/types";
 import { useCollection } from "@/lib/collection/store";
+import { useLang, type StringKey } from "@/lib/collection/i18n";
+
+const STATUS_KEY: Record<TaskStatus, StringKey> = {
+  pending: "statusPending",
+  in_progress: "statusInProgress",
+  done: "statusDone",
+  partial: "statusPartial",
+  unpaid: "statusUnpaid",
+  not_found: "statusNotFound",
+  bad_address: "statusPending",
+  refused: "statusPending",
+  other: "statusPending",
+};
 
 export function CustomerCard({
   customer,
@@ -36,6 +49,7 @@ export function CustomerCard({
   onEdit?: (c: Customer) => void;
 }) {
   const { customers: allCustomers, history } = useCollection();
+  const { t } = useLang();
   const visits = summarizeVisits(history, customer._row_id);
   const [visitOpen, setVisitOpen] = useState(false);
   const tw = timeWindowLabel(customer);
@@ -75,23 +89,23 @@ export function CustomerCard({
             <span className="text-base font-extrabold tabular-nums text-rose-600">{money(customer.amount)}</span>
             {addrCount > 1 && (
               <button type="button" onClick={() => setAddrOpen((v) => !v)}>
-                <Badge className="cursor-pointer bg-violet-100 text-violet-700">共 {addrCount} 个地址 {addrOpen ? "▲" : "▼"}</Badge>
+                <Badge className="cursor-pointer bg-violet-100 text-violet-700">{t("addresses")} {addrCount} {t("addressUnit")} {addrOpen ? "▲" : "▼"}</Badge>
               </button>
             )}
-            {customer.pinned_next === 1 && <Badge className="bg-sky-100 text-sky-700">下一站</Badge>}
+            {customer.pinned_next === 1 && <Badge className="bg-sky-100 text-sky-700">{t("nextStop")}</Badge>}
             {zoneName && <Badge variant="outline" className="border-slate-200 text-slate-50 bg-primary">{zoneName}</Badge>}
             {customer.geo_status === "approximate" && (
               <Badge
                 variant="outline"
                 className="border-amber-200 bg-amber-50 text-amber-700"
-                title="坐标为自动填入的大致位置，建议核对"
+                title={t("coords")}
               >
-                坐标
+                {t("coords")}
               </Badge>
             )}
             {legText && <span className="text-[13px] text-slate-400">{legText}</span>}
-            {!open && <Badge variant="secondary">{STATUS_LABELS[customer.status]}</Badge>}
-            {customer.lat == null && <Badge variant="destructive">未定位</Badge>}
+            {!open && <Badge variant="secondary">{t(STATUS_KEY[customer.status])}</Badge>}
+            {customer.lat == null && <Badge variant="destructive">{t("notLocated")}</Badge>}
           </div>
           {addrOpen && (
             <ol className="mt-2 space-y-1 rounded-lg bg-violet-50 p-2 text-sm text-slate-700">
@@ -100,38 +114,38 @@ export function CustomerCard({
                 .map((x, i) => (
                   <li key={x._row_id} className={x._row_id === customer._row_id ? "font-bold" : ""}>
                     {i + 1}. {x.address}
-                    {x._row_id === customer._row_id ? "（当前）" : ""}
+                    {x._row_id === customer._row_id ? `（${t("current")}）` : ""}
                   </li>
                 ))}
             </ol>
           )}
-          {tw && <p className="mt-2 text-sm font-semibold text-sky-700">🕒 方便时段：{tw}</p>}
+          {tw && <p className="mt-2 text-sm font-semibold text-sky-700">🕒 {t("timeWindow")}：{tw}</p>}
           {visits.count > 0 && (
             <div className="mt-2">
               <button type="button" className="text-sm font-semibold text-indigo-700" onClick={() => setVisitOpen((v) => !v)}>
-                已上门 {visits.count} 次 · 累计收 {money(visits.totalCollected)} {visitOpen ? "▲" : "▼"}
+                {t("visits")} {visits.count} {t("times")} · {t("totalCollectedShort")} {money(visits.totalCollected)} {visitOpen ? "▲" : "▼"}
               </button>
-              {!visitOpen && visits.last && <span className="ml-2 text-xs text-slate-500">上次：{visits.last.result}</span>}
+              {!visitOpen && visits.last && <span className="ml-2 text-xs text-slate-500">{t("lastVisit")}：{visits.last.result}</span>}
               {visitOpen && (
                 <ul className="mt-1 space-y-1 rounded-lg bg-indigo-50 p-2 text-sm text-slate-700">
                   {visits.rows.map((h) => (
                     <li key={h._row_id}>
                       {h.recorded_at ? new Date(h.recorded_at * 1000).toLocaleDateString() : ""} · {h.result}
-                      {Number(h.collected_amount ?? 0) > 0 ? ` · 收 ${money(h.collected_amount)}` : ""}
+                      {Number(h.collected_amount ?? 0) > 0 ? ` · ${t("collectedShort")} ${money(h.collected_amount)}` : ""}
                     </li>
                   ))}
                 </ul>
               )}
             </div>
           )}
-          {customer.notes && <p className="mt-2 line-clamp-2 text-base text-amber-500">备注：{customer.notes}</p>}
+          {customer.notes && <p className="mt-2 line-clamp-2 text-base text-amber-500">{t("notes")}：{customer.notes}</p>}
         </div>
       </div>
 
       <div className="mt-3.5 grid grid-cols-2 gap-2.5">
         <Button className="h-12 text-base font-semibold" onClick={() => setNavOpen(true)}>
           <Navigation className="mr-1.5 h-5 w-5" />
-          开始导航
+          {t("startNav")}
         </Button>
         {open && onComplete ? (
           <Button
@@ -139,7 +153,7 @@ export function CustomerCard({
             onClick={() => onComplete(customer)}
           >
             <CheckCircle2 className="mr-1.5 h-5 w-5" />
-            完成任务
+            {t("completeTask")}
           </Button>
         ) : (
           <Button
@@ -149,7 +163,7 @@ export function CustomerCard({
             onClick={() => customer.phone && window.open(`tel:${customer.phone}`)}
           >
             <Phone className="mr-1.5 h-5 w-5" />
-            拨打电话
+            {t("callPhone")}
           </Button>
         )}
       </div>
@@ -163,7 +177,7 @@ export function CustomerCard({
             onClick={() => onEdit(customer)}
           >
             <Pencil className="mr-1 h-3.5 w-3.5" />
-            编辑 / 修正位置
+            {t("editFix")}
           </Button>
         )}
         {open && onHide && (
@@ -174,7 +188,7 @@ export function CustomerCard({
             onClick={() => onHide(customer)}
           >
             <EyeOff className="mr-1 h-3.5 w-3.5" />
-            隐藏此客户
+            {t("hideCustomer")}
           </Button>
         )}
         {customer.phone && open && (
@@ -184,7 +198,7 @@ export function CustomerCard({
             className="h-9 flex-1 text-xs text-slate-500"
             onClick={() => window.open(`tel:${customer.phone}`)}
           >
-            打电话
+            {t("call")}
           </Button>
         )}
         {onDelete && (
@@ -195,7 +209,7 @@ export function CustomerCard({
             onClick={() => setDelOpen(true)}
           >
             <Trash2 className="mr-1 h-3.5 w-3.5" />
-            删除客户
+            {t("deleteCustomer")}
           </Button>
         )}
       </div>
@@ -203,13 +217,13 @@ export function CustomerCard({
       <AlertDialog open={delOpen} onOpenChange={setDelOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>删除这位客户？</AlertDialogTitle>
+            <AlertDialogTitle>{t("deleteCustomerTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              将永久删除「{customer.name}」及其任务信息，无法恢复。
+              「{customer.name}」— {t("deleteCustomerDesc")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>取消</AlertDialogCancel>
+            <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-rose-600 hover:bg-rose-700"
               onClick={() => {
@@ -217,7 +231,7 @@ export function CustomerCard({
                 onDelete?.(customer);
               }}
             >
-              删除
+              {t("delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

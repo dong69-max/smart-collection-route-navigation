@@ -10,11 +10,12 @@ import { CustomPickDialog } from "@/components/collection/CustomPickDialog";
 import { deleteCustomer, errorText } from "@/lib/collection/api";
 import { useCollection } from "@/lib/collection/store";
 import { km, mins, displaySeq, zonePolygon, type Customer, type RouteMode } from "@/lib/collection/types";
+import { useLang } from "@/lib/collection/i18n";
 
-const MODES: Array<{ id: RouteMode; label: string }> = [
-  { id: "fastest", label: "⚡ 最快" },
-  { id: "shortest", label: "🛣️ 最短距离" },
-  { id: "priority", label: "⭐ 自定义优先" },
+const MODES: Array<{ id: RouteMode; key: "modeFastest" | "modeShortest" | "modePriority" }> = [
+  { id: "fastest", key: "modeFastest" },
+  { id: "shortest", key: "modeShortest" },
+  { id: "priority", key: "modePriority" },
 ];
 
 export default function RoutePage() {
@@ -44,6 +45,7 @@ export default function RoutePage() {
   const [complete, setComplete] = useState<Customer | null>(null);
   const [editCustomer, setEditCustomer] = useState<Customer | null>(null);
   const [picking, setPicking] = useState(false);
+  const { t } = useLang();
 
   const customCount = orderedOpen.filter((c) => customIds.includes(c._row_id)).length;
   const legById = new Map((plan?.legs ?? []).map((l) => [l.id, l]));
@@ -58,7 +60,7 @@ export default function RoutePage() {
           zoneFilter === "none" ? c.zone_id == null : c.zone_id === zoneFilter,
         );
   const zoneName =
-    zoneFilter === "all" ? null : zoneFilter === "custom" ? "自定义路线" : zoneFilter === "none" ? "未分区" : zones.find((z) => z._row_id === zoneFilter)?.name;
+    zoneFilter === "all" ? null : zoneFilter === "custom" ? t("customRoute") : zoneFilter === "none" ? t("unzoned") : zones.find((z) => z._row_id === zoneFilter)?.name;
   const hasUnzoned = customers.some((c) => c.zone_id == null);
   // 每个区还有多少待收客户（含各区剩余量，隐藏的不算）
   const zoneOpenCount = (zoneId: number | "none") => {
@@ -83,7 +85,7 @@ export default function RoutePage() {
     try {
       await deleteCustomer(c._row_id);
       await refresh();
-      toast.success(`已删除 ${c.name}`);
+      toast.success(`${t("deleted")} ${c.name}`);
     } catch (e) {
       toast.error(errorText(e));
     }
@@ -92,13 +94,13 @@ export default function RoutePage() {
   return (
     <div className="min-h-screen">
       <header className="bg-slate-900 px-4 pb-5 pt-9 text-white">
-        <h1 className="text-2xl font-extrabold tracking-tight">今日路线</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight">{t("todayRoute")}</h1>
         <p className="mt-2 text-sm text-slate-300">
           {plan
-            ? `总距离 ${km(plan.total_distance_m)} · 预计驾驶 ${mins(plan.total_duration_s)}${zoneName ? ` · 今日专收：${zoneName}` : ""}${plan.manual ? " · 路线已手动调整" : ""}`
+            ? `${t("totalDistance")} ${km(plan.total_distance_m)} · ${t("estDriving")} ${mins(plan.total_duration_s)}${zoneName ? ` · ${t("zoneFocus")}：${zoneName}` : ""}${plan.manual ? ` · ${t("routeAdjusted")}` : ""}`
             : zoneName
-              ? `今日专收：${zoneName} · 尚未规划路线`
-              : "尚未规划路线"}
+              ? `${t("zoneFocus")}：${zoneName} · ${t("notPlannedYet")}`
+              : t("notPlannedYet")}
         </p>
         <div className="mt-3 flex gap-1.5">
           {MODES.map((m) => (
@@ -111,7 +113,7 @@ export default function RoutePage() {
                   : "bg-white/10 text-slate-300 hover:bg-white/15"
               }`}
             >
-              {m.label}
+              {t(m.key)}
             </button>
           ))}
         </div>
@@ -125,7 +127,7 @@ export default function RoutePage() {
                   : "border-white/25 bg-white/10 text-slate-200 hover:bg-white/15"
               }`}
             >
-              全部地区-{customers.filter((c) => c.hidden !== 1).length}
+              {t("allZones")}-{customers.filter((c) => c.hidden !== 1).length}
             </button>
             <button
               onClick={() => { setZoneFilter("custom"); if (customCount === 0) setPicking(true); }}
@@ -135,7 +137,7 @@ export default function RoutePage() {
                   : "border-white/25 bg-white/10 text-slate-200 hover:bg-white/15"
               }`}
             >
-              ✋ 自定义-{customCount}
+              {t("customPick")}-{customCount}
             </button>
             {zones.map((z) => (
               <button
@@ -159,7 +161,7 @@ export default function RoutePage() {
                     : "border-white/25 bg-white/10 text-slate-200 hover:bg-white/15"
                 }`}
               >
-                未分区-{zoneOpenCount("none")}
+                {t("unzoned")}-{zoneOpenCount("none")}
               </button>
             )}
           </div>
@@ -169,7 +171,7 @@ export default function RoutePage() {
       {zoneFilter === "custom" && (
         <div className="px-4 pt-4">
           <Button variant="outline" className="h-12 w-full border-foreground text-base font-semibold text-amber-700 m-1" onClick={() => setPicking(true)}>
-            ✋ 选择客户放进自定义路线（已选 {customCount}）
+            {t("pickCustom")} {customCount}{t("pickCustomEnd")}
           </Button>
         </div>
       )}
@@ -200,7 +202,7 @@ export default function RoutePage() {
             disabled={locating}
           >
             <Crosshair className="mr-1.5 h-5 w-5" />
-            {locating ? "定位中…" : "更新位置"}
+            {locating ? t("locating") : t("updateLocation")}
           </Button>
           <Button
             className="h-12 bg-slate-900 text-base font-semibold text-white hover:bg-slate-800"
@@ -208,19 +210,19 @@ export default function RoutePage() {
             disabled={planning}
           >
             <Brain className="mr-1.5 h-5 w-5" />
-            {planning ? "计算中…" : "智能规划"}
+            {planning ? t("calculating") : t("smartPlan")}
           </Button>
         </div>
         {plan?.manual && (
           <Button variant="ghost" className="h-11 w-full text-slate-600" onClick={() => void planRoute()}>
             <RotateCcw className="mr-1 h-4 w-4" />
-            恢复智能路线
+            {t("restoreSmart")}
           </Button>
         )}
         {orderedOpen.length === 0 && customers.length > 0 && (
           <Button variant="outline" className="h-12 w-full" onClick={() => void endDay()}>
             <PartyPopper className="mr-1 h-4 w-4" />
-            今日收工，重置任务
+            {t("endDay")}
           </Button>
         )}
         {planError && (
@@ -233,7 +235,7 @@ export default function RoutePage() {
       <div className="space-y-3 px-4 py-4     ">
         {visible.length === 0 && (
           <p className="rounded-2xl bg-white p-6 text-center text-sm text-slate-500">
-            {zoneName ? "这个区没有待处理客户。" : "没有待处理客户。"}
+            {zoneName ? t("noCustomerZone") : t("noCustomer")}
           </p>
         )}
         {visible.map((c, i) => {
@@ -243,7 +245,7 @@ export default function RoutePage() {
               <CustomerCard
                 customer={c}
                 index={displaySeq(c, i + 1) ?? undefined}
-                legText={leg ? `下一程 ${km(leg.distance_m)} · 约 ${mins(leg.duration_s)}` : undefined}
+                legText={leg ? `${t("nextLeg")} ${km(leg.distance_m)} · ${t("approx")} ${mins(leg.duration_s)}` : undefined}
                 zoneName={c.zone_id != null ? zones.find((z) => z._row_id === c.zone_id)?.name ?? null : null}
                 onComplete={setComplete}
                 onEdit={(x) => setEditCustomer(x)}
@@ -259,7 +261,7 @@ export default function RoutePage() {
                   disabled={i === 0}
                 >
                   <ArrowUp className="mr-0.5 h-3.5 w-3.5" />
-                  上移
+                  {t("moveUp")}
                 </Button>
                 <Button
                   variant="ghost"
@@ -269,7 +271,7 @@ export default function RoutePage() {
                   disabled={i === visible.length - 1}
                 >
                   <ArrowDown className="mr-0.5 h-3.5 w-3.5" />
-                  下移
+                  {t("moveDown")}
                 </Button>
               </div>
             </div>
@@ -282,10 +284,10 @@ export default function RoutePage() {
                 <Home className="h-4 w-4" />
               </span>
               <div className="min-w-0 flex-1">
-                <h3 className="text-base font-bold text-slate-900">返回大本营</h3>
+                <h3 className="text-base font-bold text-slate-900">{t("returnToCamp")}</h3>
                 <p className="mt-0.5 text-sm text-slate-500">{base.address}</p>
                 <p className="mt-1 text-sm text-slate-600">
-                  {km(plan.return_leg.distance_m)} · 约 {mins(plan.return_leg.duration_s)}
+                  {km(plan.return_leg.distance_m)} · {t("approx")} {mins(plan.return_leg.duration_s)}
                 </p>
                 <Button
                   variant="outline"
@@ -297,7 +299,7 @@ export default function RoutePage() {
                     )
                   }
                 >
-                  导航回大本营
+                  {t("navBackCamp")}
                 </Button>
               </div>
             </div>
