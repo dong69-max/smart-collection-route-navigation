@@ -68,7 +68,7 @@ export default function Index() {
   const [navBaseOpen, setNavBaseOpen] = useState(false);
   const [zoneOpen, setZoneOpen] = useState(false);
   const [endDayOpen, setEndDayOpen] = useState(false);
-  const [fixCustomer, setFixCustomer] = useState<Customer | null>(null);
+  const [fixCustomer] = useState<Customer | null>(null);
   const [fixOpen, setFixOpen] = useState(false);
   const [manual, setManual] = useState("");
 
@@ -264,24 +264,6 @@ export default function Index() {
             ))}
           </ul>
         </section>
-
-        {(() => {
-          const fix = customers.filter((c) => c.hidden !== 1 && c.archived !== 1 && (c.geo_status === "manual" || c.geo_status === "approximate" || c.lat == null));
-          if (fix.length === 0) return null;
-          return (
-            <section className="rounded-2xl border border-amber-300 bg-amber-50 p-4">
-              <p className="text-sm font-bold text-amber-900">{t("pendingFix")}（{fix.length}）：{t("pendingFixDesc")}</p>
-              <ul className="mt-2 space-y-1">
-                {fix.map((c) => (
-                  <li key={c._row_id} className="flex items-center justify-between gap-2 text-sm">
-                    <span className="min-w-0 truncate">{c.name} <span className="text-xs text-amber-700">{c.lat == null ? t("notLocated") : c.geo_status === "manual" ? t("manualGeo") : t("approxGeo")}</span></span>
-                    <Button size="sm" variant="outline" className="h-8 shrink-0" onClick={() => { setFixCustomer(c); setFixOpen(true); }}>{t("fix")}</Button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          );
-        })()}
 
         {nearby.length > 0 && (
           <section className="rounded-2xl border border-sky-200 bg-sky-50 p-4">
