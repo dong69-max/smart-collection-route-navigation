@@ -173,8 +173,8 @@ export default function HistoryPage() {
                   </button>
                 )}
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="min-w-0 truncate text-base font-extrabold text-slate-900">{codeOf(h.customer_id) ? <span className="mr-1.5 rounded-md bg-slate-900 px-1.5 py-0.5 align-middle font-mono text-xs text-white">#{codeOf(h.customer_id)}</span> : null}{h.customer_name}</p>
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="min-w-0 break-words text-base font-extrabold text-slate-900">{codeOf(h.customer_id) ? <span className="mr-1.5 rounded-md bg-slate-900 px-1.5 py-0.5 align-middle font-mono text-xs text-white">#{codeOf(h.customer_id)}</span> : null}{h.customer_name}</p>
                     <span className="shrink-0 text-xs text-slate-400">{fmt(h.recorded_at)}</span>
                   </div>
                   <div className="mt-1.5 flex flex-wrap items-center gap-2">
